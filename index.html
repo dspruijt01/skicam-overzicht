@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkiCam Overzicht — Live Skigebied Webcams</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <!-- HLS.js 1.5.15 voor .m3u8 livestreams -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Subtiele scrollbar voor filterbalk en modals */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Fullscreen HUD fade gedrag */
+        #theater-modal.hud-hidden .theater-hud {
+            opacity: 0;
+            pointer-events: none;
+        }
+        #theater-modal.hud-hidden {
+            cursor: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- Toast Notificatie Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- HEADER & BEDIENINGSBALK                                               -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-xl border-b border-slate-800/90 shadow-lg shadow-slate-950/40">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <!-- Bovenste rij: Logo + Acties -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Merk / Titel -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-sky-500/25 shrink-0">
+                        <i data-lucide="mountain-snow" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SkiCam Overzicht</h1>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30">Live</span>
+                        </div>
+                        <p class="text-xs text-slate-400 hidden sm:block">Jouw persoonlijke dashboard met live webcams uit de Alpen &amp; Sauerland</p>
+                    </div>
+                </div>
+
+                <!-- Controls rechts -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Slideshow / Theatermodus Start Knop -->
+                    <button type="button" onclick="startSlideshow()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition" title="Start eindeloze fullscreen slideshow van alle webcams">
+                        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                        <span>Slideshow</span>
+                    </button>
+
+                    <!-- Auto-refresh selector -->
+                    <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs">
+                        <i data-lucide="timer" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+                        <label for="refresh-select" class="text-slate-400 hidden md:inline">Verversen:</label>
+                        <select id="refresh-select" onchange="setRefreshInterval(Number(this.value))" class="bg-transparent text-slate-100 font-semibold focus:outline-none cursor-pointer">
+                            <option value="0" class="bg-slate-900">Uit</option>
+                            <option value="60" selected class="bg-slate-900">1 min</option>
+                            <option value="300" class="bg-slate-900">5 min</option>
+                        </select>
+                        <span id="countdown-badge" class="text-[11px] font-mono text-sky-400 pl-1 border-l border-slate-700">60s</span>
+                    </div>
+
+                    <!-- Handmatig verversen -->
+                    <button type="button" onclick="refreshAllFeeds(true)" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-100 transition" title="Alle webcams nu verversen">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span class="hidden sm:inline">Ververs nu</span>
+                    </button>
+
+                    <!-- Kolommen toggle (1 / 2 / 3) -->
+                    <div class="hidden sm:flex items-center bg-slate-800/90 border border-slate-700/80 rounded-xl p-0.5 text-xs" title="Aantal kolommen">
+                        <button type="button" data-cols="1" onclick="setGridColumns(1)" class="col-btn px-2.5 py-1.5 rounded-lg font-semibold transition">1</button>
+                        <button type="button" data-cols="2" onclick="setGridColumns(2)" class="col-btn px-2.5 py-1.5 rounded-lg font-semibold transition">2</button>
+                        <button type="button" data-cols="3" onclick="setGridColumns(3)" class="col-btn px-2.5 py-1.5 rounded-lg font-semibold transition">3</button>
+                    </div>
+
+                    <!-- Webcam toevoegen -->
+                    <button type="button" onclick="openAddModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/20 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Webcam toevoegen</span>
+                    </button>
+
+                    <!-- Beheer dropdown (Export / Import / Reset) -->
+                    <div class="relative">
+                        <button type="button" id="manage-menu-btn" onclick="toggleManageMenu()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white transition" title="Back-up &amp; Instellingen">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        </button>
+                        <div id="manage-menu" class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-1.5 z-40 text-xs">
+                            <button type="button" onclick="exportConfig(); toggleManageMenu();" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-slate-800 text-slate-200 transition">
+                                <i data-lucide="download" class="w-4 h-4 text-sky-400"></i>
+                                <span>Exporteer lijst (JSON)</span>
+                            </button>
+                            <button type="button" onclick="exportFullBundle(); toggleManageMenu();" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-slate-800 text-slate-200 transition">
+                                <i data-lucide="package-check" class="w-4 h-4 text-sky-400"></i>
+                                <span>Exporteer set + instellingen</span>
+                            </button>
+                            <button type="button" onclick="openShareCodeModal(); toggleManageMenu();" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-slate-800 text-slate-200 transition">
+                                <i data-lucide="share-2" class="w-4 h-4 text-amber-400"></i>
+                                <span>Deelcode / Overzetten</span>
+                            </button>
+                            <label class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-slate-800 text-slate-200 transition cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4 text-emerald-400"></i>
+                                <span>Importeer lijst (JSON)</span>
+                                <input type="file" id="import-file-input" accept=".json,application/json" onchange="importConfig(event); toggleManageMenu();" class="hidden">
+                            </label>
+                            <div class="my-1 border-t border-slate-800"></div>
+                            <button type="button" onclick="confirmResetDefaults(); toggleManageMenu();" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-rose-500/10 text-rose-400 transition">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                <span>Herstel standaardlijst</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tweede rij: Filterbalk + Zoekveld -->
+            <div class="mt-3 pt-3 border-t border-slate-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <!-- Skigebied pills -->
+                <div id="resort-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+                <!-- Zoekveld -->
+                <div class="relative w-full lg:w-72 shrink-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input type="text" id="search-input" oninput="handleSearch(this.value)" placeholder="Zoek op gebied of camera..."
+                           class="w-full pl-9 pr-8 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/80 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    <button type="button" id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- HOOFDINHOUD: STATUS & WEBCAM RASTER                                   -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Statusbalk -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <span id="status-count" class="font-semibold text-slate-200">0 webcams</span>
+                <span>•</span>
+                <span id="status-updated">Laatst bijgewerkt: zojuist</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] bg-sky-500/10 text-sky-300 px-3 py-1 rounded-full border border-sky-500/20">
+                <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Ondersteunt directe foto's (.jpg), HLS livestreams (.m3u8), embeds en eigen HTML-widgets.</span>
+            </div>
+        </div>
+
+        <!-- Lege staat -->
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-20 px-4 text-center bg-slate-900/60 border border-dashed border-slate-800 rounded-3xl">
+            <div class="w-14 h-14 rounded-2xl bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+                <i data-lucide="video-off" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-base font-bold text-white mb-1">Geen webcams gevonden</h2>
+            <p class="text-xs text-slate-400 max-w-md mb-4">Er komen geen webcams overeen met je huidige filter of zoekopdracht.</p>
+            <button type="button" onclick="resetFilters()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
+                Toon alle webcams
+            </button>
+        </div>
+
+        <!-- Webcam Grid -->
+        <div id="webcam-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+        <div class="max-w-[1600px] mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span><strong class="text-slate-300">SkiCam Overzicht</strong> — Persoonlijk live webcamdashboard voor de skigebieden</span>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <span>Wijzigingen worden automatisch lokaal in je browser opgeslagen.</span>
+                <button type="button" onclick="exportConfig()" class="text-sky-400 hover:text-sky-300 font-semibold underline underline-offset-2 transition">Exporteer JSON</button>
+                <button type="button" onclick="openShareCodeModal()" class="text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2 transition">Deelcode / Andere browser</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: WEBCAM TOEVOEGEN / BEWERKEN                                  -->
+    <!-- ===================================================================== -->
+    <div id="cam-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700/90 rounded-3xl max-w-xl w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                        <i data-lucide="camera" class="w-5 h-5"></i>
+                    </div>
+                    <h2 id="cam-modal-title" class="text-base sm:text-lg font-bold text-white">Webcam toevoegen</h2>
+                </div>
+                <button type="button" onclick="closeCamModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="cam-form" onsubmit="handleSaveWebcam(event)" class="mt-5 space-y-4">
+                <input type="hidden" id="field-id">
+
+                <!-- Skigebied & Camera naam -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="field-resort" class="block text-xs font-semibold text-slate-300 mb-1.5">Skigebied *</label>
+                        <input type="text" id="field-resort" list="resort-datalist" required placeholder="Bijv. Zell am See"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <datalist id="resort-datalist"></datalist>
+                    </div>
+                    <div>
+                        <label for="field-title" class="block text-xs font-semibold text-slate-300 mb-1.5">Webcam / Lift naam *</label>
+                        <input type="text" id="field-title" required placeholder="Bijv. Schmittenhöhe Top"
+                               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                    </div>
+                </div>
+
+                <!-- Type selector (4 opties) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">Bron Type *</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="cam-type" value="image" checked onchange="syncFormFields()" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 peer-checked:border-sky-400 peer-checked:bg-sky-500/15 transition text-center">
+                                <div class="text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                                    <i data-lucide="image" class="w-3.5 h-3.5 text-sky-400"></i> Directe Foto
+                                </div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">.jpg / .png</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="cam-type" value="hls" onchange="syncFormFields()" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 peer-checked:border-sky-400 peer-checked:bg-sky-500/15 transition text-center">
+                                <div class="text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                                    <i data-lucide="video" class="w-3.5 h-3.5 text-sky-400"></i> HLS Stream
+                                </div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">.m3u8 live</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="cam-type" value="embed" onchange="syncFormFields()" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 peer-checked:border-sky-400 peer-checked:bg-sky-500/15 transition text-center">
+                                <div class="text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                                    <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i> Embed URL
+                                </div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">iframe / YT</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="cam-type" value="html" onchange="syncFormFields()" class="peer sr-only">
+                            <div class="p-2.5 rounded-xl border border-slate-700 bg-slate-800/80 peer-checked:border-sky-400 peer-checked:bg-sky-500/15 transition text-center">
+                                <div class="text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                                    <i data-lucide="code-2" class="w-3.5 h-3.5 text-sky-400"></i> Custom HTML
+                                </div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">widget / code</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- URL veld (image / hls / embed) -->
+                <div id="group-url">
+                    <label for="field-url" id="label-url" class="block text-xs font-semibold text-slate-300 mb-1.5">Afbeeldings-URL (.jpg / .png) *</label>
+                    <input type="url" id="field-url" required oninput="autoDetectM3u8(this.value)" placeholder="https://panodata.panomax.com/cams/189/recent_reduced.jpg"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs sm:text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+
+                <!-- Optionele Poster URL (alleen voor hls) -->
+                <div id="group-poster" class="hidden">
+                    <label for="field-poster" class="block text-xs font-semibold text-slate-300 mb-1.5">Poster / Snapshot fallback URL (optioneel)</label>
+                    <input type="url" id="field-poster" placeholder="https://portal.live-panorama.com/schmitten15.jpg"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs sm:text-sm font-mono text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+
+                <!-- Custom HTML textarea (alleen voor html) -->
+                <div id="group-html" class="hidden">
+                    <label for="field-html" class="block text-xs font-semibold text-slate-300 mb-1.5">Custom HTML / Embed snippet *</label>
+                    <textarea id="field-html" rows="5" placeholder='<iframe src="https://..." width="100%" height="100%" frameborder="0" allowfullscreen></iframe>'
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-mono text-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                </div>
+
+                <!-- Helper hint -->
+                <p id="form-helper" class="text-[11px] text-slate-400 leading-relaxed"></p>
+
+                <!-- Externe pagina URL -->
+                <div>
+                    <label for="field-external" class="block text-xs font-semibold text-slate-300 mb-1.5">Originele webcam-pagina / 360° link (optioneel)</label>
+                    <input type="url" id="field-external" placeholder="https://schmitten.panomax.com/"
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                </div>
+
+                <!-- Knoppen -->
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeCamModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+                        Annuleren
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/20 transition">
+                        Opslaan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: THEATERMODUS & FULLSCREEN SLIDESHOW CARROUSEL                -->
+    <!-- ===================================================================== -->
+    <div id="theater-modal" onmousemove="wakeTheaterHud()" onclick="wakeTheaterHud()" class="hidden fixed inset-0 z-50 bg-black flex flex-col select-none">
+        <!-- Voortgangsbalk helemaal bovenaan -->
+        <div class="w-full h-1 bg-slate-900 shrink-0 z-30">
+            <div id="slideshow-progress" class="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 transition-all duration-150 ease-linear" style="width: 0%"></div>
+        </div>
+
+        <!-- Bovenste HUD balk -->
+        <div class="theater-hud transition-opacity duration-300 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20">
+            <!-- Links: Skigebied badge + Camera titel + Teller -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="theater-resort" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-bold shrink-0">Skigebied</span>
+                <h2 id="theater-title" class="text-sm sm:text-base font-bold text-white truncate">Camera titel</h2>
+                <span id="theater-counter" class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono text-[11px] shrink-0">1 / 1</span>
+            </div>
+
+            <!-- Rechts: Verversen, Originele pagina, Fullscreen, Sluiten -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="refreshTheaterMedia()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 transition" title="Huidige webcam verversen">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span class="hidden md:inline">Verversen</span>
+                </button>
+                <a id="theater-external" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 transition" title="Open originele pagina">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Bron</span>
+                </a>
+                <button type="button" id="theater-fullscreen-btn" onclick="toggleBrowserFullscreen()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-bold text-sky-300 transition" title="Volledig scherm aan/uit (F)">
+                    <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline" id="theater-fs-label">Fullscreen</span>
+                </button>
+                <button type="button" onclick="closeTheaterModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-white transition" title="Sluiten (Esc)">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Midden: Media Stage + Vorige/Volgende Pijlen -->
+        <div class="flex-1 relative w-full bg-black overflow-hidden flex items-center justify-center">
+            <div id="theater-stage" class="w-full h-full flex items-center justify-center"></div>
+
+            <!-- Vorige knop -->
+            <button type="button" onclick="prevSlide()" class="theater-hud transition-opacity duration-300 absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 p-3 rounded-2xl bg-slate-950/75 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 backdrop-blur-md shadow-xl z-20" title="Vorige webcam (Pijl links)">
+                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            </button>
+
+            <!-- Volgende knop -->
+            <button type="button" onclick="nextSlide(true)" class="theater-hud transition-opacity duration-300 absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 p-3 rounded-2xl bg-slate-950/75 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 backdrop-blur-md shadow-xl z-20" title="Volgende webcam (Pijl rechts)">
+                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- Onderste HUD Slideshow Bedieningsbalk -->
+        <div class="theater-hud transition-opacity duration-300 bg-slate-950/90 backdrop-blur-md border-t border-slate-800/80 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20 text-xs">
+            <!-- Links: Play/Pause + Aftelteller -->
+            <div class="flex items-center gap-2.5">
+                <button type="button" id="slideshow-toggle-btn" onclick="toggleSlideshowPlay()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition" title="Start / Pauzeer (Spatiebalk)">
+                    <i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i>
+                    <span id="slideshow-toggle-label">Pauzeren</span>
+                </button>
+                <span id="slideshow-timer-text" class="text-slate-300 font-mono text-xs">Volgende over 30s</span>
+            </div>
+
+            <!-- Midden: Volgorde modus (Per skigebied vs Shuffle) & Snelkiezer -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Volgorde toggle -->
+                <div class="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-0.5">
+                    <button type="button" id="order-resort-btn" onclick="setSlideshowOrder('resort')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition bg-sky-500 text-slate-950">
+                        <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                        <span>Per skigebied</span>
+                    </button>
+                    <button type="button" id="order-shuffle-btn" onclick="setSlideshowOrder('shuffle')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition text-slate-300 hover:text-white">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                        <span>Shuffle</span>
+                    </button>
+                </div>
+
+                <!-- Opnieuw schudden knop (alleen zichtbaar in shuffle modus) -->
+                <button type="button" id="reshuffle-btn" onclick="reshufflePlaylist()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Volgorde opnieuw willekeurig husselen">
+                    <i data-lucide="dices" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span class="hidden sm:inline">Opnieuw husselen</span>
+                </button>
+
+                <!-- Snelkiezer dropdown -->
+                <select id="slideshow-jump-select" onchange="jumpToSlide(Number(this.value))" class="max-w-[200px] sm:max-w-[260px] bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer" title="Spring direct naar webcam"></select>
+            </div>
+
+            <!-- Rechts: Wisseltijd selector -->
+            <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-400"></i>
+                <label for="slideshow-duration-select" class="text-slate-400 hidden sm:inline">Wisseltijd:</label>
+                <select id="slideshow-duration-select" onchange="setSlideshowDuration(Number(this.value))" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
+                    <option value="10" class="bg-slate-900">10 sec</option>
+                    <option value="15" class="bg-slate-900">15 sec</option>
+                    <option value="30" selected class="bg-slate-900">30 sec</option>
+                    <option value="45" class="bg-slate-900">45 sec</option>
+                    <option value="60" class="bg-slate-900">60 sec</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: DEELCODE / OVERZETTEN NAAR ANDERE BROWSER                    -->
+    <!-- ===================================================================== -->
+    <div id="share-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-slate-700/90 rounded-3xl max-w-xl w-full p-6 shadow-2xl my-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Dashboard overzetten / delen</h2>
+                        <p class="text-[11px] text-slate-400">Geen account nodig — neem al je gebieden, camera's en instellingen mee naar een andere browser.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeShareCodeModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-5 space-y-4 text-xs">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="share-code-output" class="font-semibold text-slate-300">Jouw deelcode (alle webcams + instellingen)</label>
+                        <button type="button" onclick="copyShareCode()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-bold transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Kopieer code</span>
+                        </button>
+                    </div>
+                    <textarea id="share-code-output" rows="4" readonly onclick="this.select()"
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-[11px] text-slate-300 focus:outline-none"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800">
+                    <label for="share-code-input" class="block font-semibold text-slate-300 mb-1.5">Plak hier een deelcode of JSON uit een andere browser om te laden</label>
+                    <textarea id="share-code-input" rows="3" placeholder="Plak hier je deelcode of JSON-export..."
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 font-mono text-[11px] text-white focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" onclick="exportFullBundle()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5 text-sky-400"></i>
+                            <span>Download set (.json)</span>
+                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="closeShareCodeModal()" class="px-3.5 py-2 rounded-xl text-slate-400 hover:bg-slate-800 font-semibold transition">Sluiten</button>
+                            <button type="button" onclick="applyShareCode()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition">Laad in dashboard</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: BEVESTIGINGSDIALOOG (GEEN NATIVE confirm())                   -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 id="confirm-title" class="text-base font-bold text-white mb-1.5">Bevestigen</h3>
+            <p id="confirm-desc" class="text-xs text-slate-400 mb-5 leading-relaxed">Weet je het zeker?</p>
+            <div class="flex items-center gap-2.5">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+                    Annuleren
+                </button>
+                <button type="button" id="confirm-yes-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white transition">
+                    Ja, uitvoeren
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STANDAARD SKIGEBIEDEN & WEBCAMS
+        // =========================================================================
+        const DEFAULT_WEBCAMS = [
+            {
+                "id": "zell-schmitten-hls",
+                "resort": "Zell am See",
+                "title": "Schmittenhöhe — Live Video Stream",
+                "type": "hls",
+                "url": "https://s1.live-panorama.com/keblivestreaming/streams/schmitten15.m3u8",
+                "poster": "https://portal.live-panorama.com/schmitten15.jpg",
+                "externalUrl": "https://www.schmitten.at/en/Service/Live-cams"
+            },
+            {
+                "id": "zell-schmitten-pano",
+                "resort": "Zell am See",
+                "title": "Schmittenhöhe — Panorama Snapshot",
+                "type": "image",
+                "url": "https://panodata.panomax.com/cams/189/recent_reduced.jpg",
+                "externalUrl": "https://schmitten.panomax.com/"
+            },
+            {
+                "id": "winterberg-poppenberg",
+                "resort": "Winterberg",
+                "title": "Poppenberg / Skiliftkarussell",
+                "type": "image",
+                "url": "https://www.skiliftkarussell.de/fileadmin/user_upload/webcams/poppenberg.jpg",
+                "externalUrl": "https://www.skiliftkarussell.de/aktuell/webcams/"
+            },
+            {
+                "id": "alpendorf-gernkogel",
+                "resort": "Alpendorf (Snow Space Salzburg)",
+                "title": "Gernkogel / Bergstation",
+                "type": "image",
+                "url": "https://panodata.panomax.com/cams/1542/recent_reduced.jpg",
+                "externalUrl": "https://alpendorf.panomax.com/"
+            },
+            {
+                "id": "hinterglemm-zwoelferkogel",
+                "resort": "Hinterglemm (Saalbach Hinterglemm)",
+                "title": "Zwölferkogel Gipfel",
+                "type": "image",
+                "url": "https://panodata.panomax.com/cams/1133/recent_reduced.jpg",
+                "externalUrl": "https://zwoelferkogel.panomax.com/"
+            },
+            {
+                "id": "serfaus-fiss-ladis-lazid",
+                "resort": "Serfaus-Fiss-Ladis",
+                "title": "Komperdell / Lazid",
+                "type": "image",
+                "url": "https://panodata.panomax.com/cams/139/recent_reduced.jpg",
+                "externalUrl": "https://serfaus-fiss-ladis.panomax.com/"
+            },
+            {
+                "id": "st-anton-galzig",
+                "resort": "St. Anton am Arlberg",
+                "title": "Galzig / Valluga",
+                "type": "image",
+                "url": "https://panodata.panomax.com/cams/515/recent_reduced.jpg",
+                "externalUrl": "https://stanton.panomax.com/"
+            },
+            {
+                "id": "selva-ciampinoi",
+                "resort": "Selva / Val Gardena",
+                "title": "Ciampinoi / Saslong",
+                "type": "image",
+                "url": "https://panodata.panomax.com/cams/1064/recent_reduced.jpg",
+                "externalUrl": "https://valgardena.panomax.com/"
+            },
+            {
+                "id": "muhlbach-schneeberg",
+                "resort": "Mühlbach am Hochkönig",
+                "title": "Schneeberg / Kings Cab",
+                "type": "image",
+                "url": "https://panodata.panomax.com/cams/1111/recent_reduced.jpg",
+                "externalUrl": "https://hochkoenig.panomax.com/"
+            }
+        ];
+
+        // Exact dezelfde storage keys als jouw versie zodat al je webcams bewaard blijven
+        const STORAGE_CAMS_KEY = 'skicam_overzicht_cams_2026_v1';
+        const STORAGE_PREFS_KEY = 'skicam_overzicht_prefs_2026_v1';
+
+        // =========================================================================
+        // 2. APPLICATIE STATE
+        // =========================================================================
+        let webcams = [];
+        let activeResort = 'ALL';
+        let searchQuery = '';
+        let gridCols = 3;
+        let refreshSeconds = 60;
+        let countdown = 60;
+        let timerId = null;
+        let cacheTimestamp = Date.now();
+
+        // Theater & Slideshow state
+        let theaterCamId = null;
+        let slideshowPlaylist = [];
+        let slideshowIndex = 0;
+        let slideshowPlaying = true;
+        let slideshowDuration = 30;
+        let slideshowElapsed = 0;
+        let slideshowOrder = 'resort'; // 'resort' | 'shuffle'
+        let slideshowTickTimer = null;
+        let hudIdleTimer = null;
+
+        const gridHlsMap = new Map();
+        let theaterHls = null;
+
+        // =========================================================================
+        // 3. INITIALISATIE & OPSLAG
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            applyGridColumnsUI();
+            renderResortFilters();
+            renderGrid();
+            startRefreshTimer();
+            updateLastRefreshedText();
+            lucide.createIcons();
+
+            // Sneltoetsen voor modals & slideshow
+            document.addEventListener('keydown', (e) => {
+                const tag = document.activeElement?.tagName;
+                const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+                if (e.key === 'Escape') {
+                    if (!document.getElementById('confirm-modal').classList.contains('hidden')) {
+                        closeConfirmModal();
+                        return;
+                    }
+                    if (!document.getElementById('cam-modal').classList.contains('hidden')) {
+                        closeCamModal();
+                        return;
+                    }
+                    if (!document.getElementById('share-modal').classList.contains('hidden')) {
+                        closeShareCodeModal();
+                        return;
+                    }
+                    if (!document.getElementById('theater-modal').classList.contains('hidden')) {
+                        closeTheaterModal();
+                        return;
+                    }
+                    document.getElementById('manage-menu').classList.add('hidden');
+                    return;
+                }
+
+                // Toetsenbordbediening in Theatermodus / Slideshow
+                if (!document.getElementById('theater-modal').classList.contains('hidden') && !isTyping) {
+                    if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        nextSlide(true);
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        prevSlide();
+                    } else if (e.key === ' ' || e.code === 'Space') {
+                        e.preventDefault();
+                        toggleSlideshowPlay();
+                    } else if (e.key === 'f' || e.key === 'F') {
+                        e.preventDefault();
+                        toggleBrowserFullscreen();
+                    }
+                }
+            });
+
+            document.addEventListener('fullscreenchange', updateFullscreenButtonUI);
+
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('manage-menu');
+                const btn = document.getElementById('manage-menu-btn');
+                if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        });
+
+        function loadState() {
+            try {
+                const rawCams = localStorage.getItem(STORAGE_CAMS_KEY);
+                if (rawCams) {
+                    const parsed = JSON.parse(rawCams);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        webcams = parsed.map(normalizeWebcam);
+                    } else {
+                        webcams = DEFAULT_WEBCAMS.map(normalizeWebcam);
+                    }
+                } else {
+                    webcams = DEFAULT_WEBCAMS.map(normalizeWebcam);
+                }
+
+                const rawPrefs = localStorage.getItem(STORAGE_PREFS_KEY);
+                if (rawPrefs) {
+                    const prefs = JSON.parse(rawPrefs);
+                    if ([1, 2, 3].includes(prefs.gridCols)) gridCols = prefs.gridCols;
+                    if (typeof prefs.refreshSeconds === 'number') {
+                        refreshSeconds = prefs.refreshSeconds;
+                        countdown = refreshSeconds;
+                        document.getElementById('refresh-select').value = String(refreshSeconds);
+                    }
+                    if ([10, 15, 30, 45, 60].includes(prefs.slideshowDuration)) {
+                        slideshowDuration = prefs.slideshowDuration;
+                        document.getElementById('slideshow-duration-select').value = String(slideshowDuration);
+                    }
+                    if (prefs.slideshowOrder === 'resort' || prefs.slideshowOrder === 'shuffle') {
+                        slideshowOrder = prefs.slideshowOrder;
+                    }
+                }
+            } catch (err) {
+                console.error('Fout bij laden uit localStorage:', err);
+                webcams = DEFAULT_WEBCAMS.map(normalizeWebcam);
+            }
+        }
+
+        function normalizeWebcam(item) {
+            let type = item.type || 'image';
+            if (type === 'iframe') type = 'embed';
+            if (type !== 'html' && item.url && /\.m3u8(\?|$)/i.test(item.url)) {
+                type = 'hls';
+            }
+            return {
+                id: item.id || ('cam-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                resort: String(item.resort || 'Overig').trim(),
+                title: String(item.title || 'Webcam').trim(),
+                type,
+                url: item.url ? String(item.url).trim() : '',
+                poster: item.poster || item.posterUrl || '',
+                html: item.html ? String(item.html) : '',
+                externalUrl: item.externalUrl || item.sourceUrl || ''
+            };
+        }
+
+        function saveCams() {
+            try {
+                localStorage.setItem(STORAGE_CAMS_KEY, JSON.stringify(webcams));
+            } catch (err) {
+                showToast('Kon wijzigingen niet opslaan in browseropslag.', 'error');
+            }
+        }
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify({
+                    gridCols,
+                    refreshSeconds,
+                    slideshowDuration,
+                    slideshowOrder
+                }));
+            } catch (err) {
+                // Negeer opslagfouten in privémodus
+            }
+        }
+
+        // =========================================================================
+        // 4. HULPFUNCTIES (CACHE-BUSTER, ESCAPING, SRCDOC, TOASTS)
+        // =========================================================================
+        function withCacheBuster(url, ts) {
+            if (!url) return '';
+            try {
+                const u = new URL(url, window.location.origin);
+                u.searchParams.set('t', String(ts));
+                return u.toString();
+            } catch (e) {
+                const sep = url.includes('?') ? '&' : '?';
+                return url + sep + 't=' + ts;
+            }
+        }
+
+        function esc(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function buildSandboxedHtml(snippet) {
+            return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+                '<style>*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;background:#020617;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#e2e8f0;font-family:sans-serif}iframe,video,img{width:100%!important;height:100%!important;max-width:100%;max-height:100%;border:0;object-fit:contain}</style>' +
+                '</head><body>' + snippet + '</body></html>';
+        }
+
+        function showToast(message, variant = 'info') {
+            const container = document.getElementById('toast-container');
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+                info: 'bg-slate-900/95 border-sky-500/40 text-sky-200'
+            };
+            const icons = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+            const el = document.createElement('div');
+            el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-300 ' + (styles[variant] || styles.info);
+            el.innerHTML = '<i data-lucide="' + (icons[variant] || 'info') + '" class="w-4 h-4 shrink-0"></i><span>' + esc(message) + '</span>';
+            container.appendChild(el);
+            lucide.createIcons({ nodes: [el] });
+
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(6px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3200);
+        }
+
+        // =========================================================================
+        // 5. AUTO-REFRESH & VERVERSEN
+        // =========================================================================
+        function setRefreshInterval(seconds) {
+            refreshSeconds = seconds;
+            countdown = seconds;
+            savePrefs();
+            startRefreshTimer();
+        }
+
+        function startRefreshTimer() {
+            if (timerId) clearInterval(timerId);
+            const badge = document.getElementById('countdown-badge');
+
+            if (refreshSeconds <= 0) {
+                badge.textContent = 'Uit';
+                return;
+            }
+
+            badge.textContent = countdown + 's';
+            timerId = setInterval(() => {
+                countdown -= 1;
+                if (countdown <= 0) {
+                    countdown = refreshSeconds;
+                    refreshAllFeeds(false);
+                }
+                badge.textContent = countdown + 's';
+            }, 1000);
+        }
+
+        function updateLastRefreshedText() {
+            const now = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('status-updated').textContent = 'Laatst bijgewerkt: ' + now;
+        }
+
+        function refreshAllFeeds(notify) {
+            cacheTimestamp = Date.now();
+            if (refreshSeconds > 0) {
+                countdown = refreshSeconds;
+                document.getElementById('countdown-badge').textContent = countdown + 's';
+            }
+
+            // 1. Directe afbeeldingen verversen
+            document.querySelectorAll('img[data-img-cam]').forEach((img) => {
+                const id = img.getAttribute('data-img-cam');
+                const cam = webcams.find((c) => c.id === id);
+                if (!cam || !cam.url) return;
+                const fallback = img.parentElement.querySelector('.img-fallback');
+                if (fallback) {
+                    fallback.classList.add('hidden');
+                    fallback.classList.remove('flex');
+                }
+                img.classList.remove('hidden');
+                img.src = withCacheBuster(cam.url, cacheTimestamp);
+            });
+
+            // 2. HLS streams herstarten
+            webcams.filter((c) => c.type === 'hls').forEach((cam) => {
+                const video = document.querySelector('video[data-hls-cam="' + CSS.escape(cam.id) + '"]');
+                if (video) mountHlsStream(video, cam, false);
+            });
+
+            // 3. Embed iframes verversen
+            document.querySelectorAll('iframe[data-embed-cam]').forEach((frame) => {
+                const id = frame.getAttribute('data-embed-cam');
+                const cam = webcams.find((c) => c.id === id);
+                if (cam && cam.url) frame.src = withCacheBuster(cam.url, cacheTimestamp);
+            });
+
+            // 4. Custom HTML widgets herladen
+            document.querySelectorAll('iframe[data-html-cam]').forEach((frame) => {
+                const id = frame.getAttribute('data-html-cam');
+                const cam = webcams.find((c) => c.id === id);
+                if (cam && cam.html) frame.srcdoc = buildSandboxedHtml(cam.html);
+            });
+
+            // 5. Theatermodus indien geopend
+            if (theaterCamId) refreshTheaterMedia();
+
+            updateLastRefreshedText();
+            if (notify) showToast('Alle webcams zijn ververst!', 'success');
+        }
+
+        function refreshSingleCam(camId) {
+            const cam = webcams.find((c) => c.id === camId);
+            if (!cam) return;
+            const ts = Date.now();
+
+            if (cam.type === 'hls') {
+                const video = document.querySelector('video[data-hls-cam="' + CSS.escape(cam.id) + '"]');
+                if (video) mountHlsStream(video, cam, false);
+                showToast(cam.title + ' stream opnieuw gestart', 'info');
+                return;
+            }
+            if (cam.type === 'html') {
+                const frame = document.querySelector('iframe[data-html-cam="' + CSS.escape(cam.id) + '"]');
+                if (frame) frame.srcdoc = buildSandboxedHtml(cam.html);
+                showToast(cam.title + ' widget herladen', 'info');
+                return;
+            }
+            if (cam.type === 'embed') {
+                const frame = document.querySelector('iframe[data-embed-cam="' + CSS.escape(cam.id) + '"]');
+                if (frame) frame.src = withCacheBuster(cam.url, ts);
+                showToast(cam.title + ' ververst', 'info');
+                return;
+            }
+            const img = document.querySelector('img[data-img-cam="' + CSS.escape(cam.id) + '"]');
+            if (img) {
+                const fallback = img.parentElement.querySelector('.img-fallback');
+                if (fallback) {
+                    fallback.classList.add('hidden');
+                    fallback.classList.remove('flex');
+                }
+                img.classList.remove('hidden');
+                img.src = withCacheBuster(cam.url, ts);
+                showToast(cam.title + ' foto ververst', 'info');
+            }
+        }
+
+        // =========================================================================
+        // 6. HLS VIDEO STREAM ENGINE (.M3U8 MET POSTER & CORS FALLBACK)
+        // =========================================================================
+        function cleanupGridHls() {
+            gridHlsMap.forEach((instance) => {
+                try { instance.destroy(); } catch (e) {}
+            });
+            gridHlsMap.clear();
+        }
+
+        function mountHlsStream(videoEl, cam, isTheater) {
+            if (!videoEl || !cam || !cam.url) return;
+
+            const wrapper = videoEl.parentElement;
+            const fallbackBox = wrapper ? wrapper.querySelector('.hls-fallback') : null;
+            const loadingBadge = wrapper ? wrapper.querySelector('.hls-loading') : null;
+
+            videoEl.classList.remove('hidden');
+            if (fallbackBox) {
+                fallbackBox.classList.add('hidden');
+                fallbackBox.classList.remove('flex');
+            }
+            if (loadingBadge) loadingBadge.classList.remove('hidden');
+
+            if (cam.poster) {
+                videoEl.poster = withCacheBuster(cam.poster, cacheTimestamp);
+            }
+
+            if (isTheater) {
+                if (theaterHls) {
+                    try { theaterHls.destroy(); } catch (e) {}
+                    theaterHls = null;
+                }
+            } else if (gridHlsMap.has(cam.id)) {
+                try { gridHlsMap.get(cam.id).destroy(); } catch (e) {}
+                gridHlsMap.delete(cam.id);
+            }
+
+            const triggerFallback = () => {
+                if (loadingBadge) loadingBadge.classList.add('hidden');
+                videoEl.classList.add('hidden');
+                if (fallbackBox) {
+                    fallbackBox.classList.remove('hidden');
+                    fallbackBox.classList.add('flex');
+                }
+            };
+
+            const onStreamReady = () => {
+                if (loadingBadge) loadingBadge.classList.add('hidden');
+            };
+
+            videoEl.onplaying = onStreamReady;
+            videoEl.onloadeddata = onStreamReady;
+
+            if (window.Hls && Hls.isSupported()) {
+                const hls = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: true,
+                    backBufferLength: 30
+                });
+
+                if (isTheater) {
+                    theaterHls = hls;
+                } else {
+                    gridHlsMap.set(cam.id, hls);
+                }
+
+                hls.loadSource(cam.url);
+                hls.attachMedia(videoEl);
+
+                hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    videoEl.play().catch(() => {
+                        onStreamReady();
+                    });
+                });
+
+                hls.on(Hls.Events.ERROR, (event, data) => {
+                    if (data && data.fatal) {
+                        try { hls.destroy(); } catch (e) {}
+                        if (isTheater) {
+                            theaterHls = null;
+                        } else {
+                            gridHlsMap.delete(cam.id);
+                        }
+                        triggerFallback();
+                    }
+                });
+            } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+                videoEl.src = cam.url;
+                videoEl.onerror = triggerFallback;
+                videoEl.play().catch(() => {
+                    onStreamReady();
+                });
+            } else {
+                triggerFallback();
+            }
+        }
+
+        // =========================================================================
+        // 7. FILTEREN, ZOEKEN & KOLOMMEN
+        // =========================================================================
+        function getFilteredWebcams() {
+            return webcams.filter((cam) => {
+                const matchResort = activeResort === 'ALL' || cam.resort === activeResort;
+                const matchSearch = !searchQuery ||
+                    cam.resort.toLowerCase().includes(searchQuery) ||
+                    cam.title.toLowerCase().includes(searchQuery);
+                return matchResort && matchSearch;
+            });
+        }
+
+        function setGridColumns(cols) {
+            gridCols = cols;
+            savePrefs();
+            applyGridColumnsUI();
+        }
+
+        function applyGridColumnsUI() {
+            const grid = document.getElementById('webcam-grid');
+            grid.className = 'grid gap-6 ' + (
+                gridCols === 1 ? 'grid-cols-1 max-w-4xl mx-auto' :
+                gridCols === 2 ? 'grid-cols-1 md:grid-cols-2' :
+                'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+            );
+
+            document.querySelectorAll('.col-btn').forEach((btn) => {
+                const isActive = Number(btn.getAttribute('data-cols')) === gridCols;
+                btn.className = 'col-btn px-2.5 py-1.5 rounded-lg font-semibold transition ' + (
+                    isActive ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                );
+            });
+        }
+
+        function renderResortFilters() {
+            const container = document.getElementById('resort-filters');
+            const datalist = document.getElementById('resort-datalist');
+            const resorts = Array.from(new Set(webcams.map((c) => c.resort)));
+
+            if (activeResort !== 'ALL' && !resorts.includes(activeResort)) {
+                activeResort = 'ALL';
+            }
+
+            datalist.innerHTML = resorts.map((r) => '<option value="' + esc(r) + '"></option>').join('');
+
+            const allActive = activeResort === 'ALL';
+            let html = '<button type="button" onclick="selectResort(\'ALL\')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ' +
+                (allActive
+                    ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-sm shadow-sky-500/20'
+                    : 'bg-slate-800/80 text-slate-300 border-slate-700/80 hover:bg-slate-800 hover:text-white') +
+                '">Alle gebieden <span class="opacity-75">(' + webcams.length + ')</span></button>';
+
+            resorts.forEach((resort) => {
+                const count = webcams.filter((c) => c.resort === resort).length;
+                const isActive = activeResort === resort;
+                html += '<button type="button" onclick="selectResort(\'' + esc(resort) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ' +
+                    (isActive
+                        ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-sm shadow-sky-500/20'
+                        : 'bg-slate-800/80 text-slate-300 border-slate-700/80 hover:bg-slate-800 hover:text-white') +
+                    '">' + esc(resort) + ' <span class="opacity-70">(' + count + ')</span></button>';
+            });
+
+            container.innerHTML = html;
+        }
+
+        function selectResort(resort) {
+            activeResort = resort;
+            renderResortFilters();
+            renderGrid();
+        }
+
+        function handleSearch(val) {
+            searchQuery = val.trim().toLowerCase();
+            document.getElementById('clear-search-btn').classList.toggle('hidden', !searchQuery);
+            renderGrid();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            handleSearch('');
+        }
+
+        function resetFilters() {
+            activeResort = 'ALL';
+            clearSearch();
+            renderResortFilters();
+            renderGrid();
+        }
+
+        // =========================================================================
+        // 8. WEBCAM KAARTEN RENDEREN
+        // =========================================================================
+        function renderGrid() {
+            const grid = document.getElementById('webcam-grid');
+            const empty = document.getElementById('empty-state');
+            const statusCount = document.getElementById('status-count');
+
+            cleanupGridHls();
+
+            const filtered = getFilteredWebcams();
+            statusCount.textContent = filtered.length === 1 ? '1 webcam getoond' : filtered.length + ' webcams getoond';
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                empty.classList.add('flex');
+                lucide.createIcons({ nodes: [empty] });
+                return;
+            }
+
+            empty.classList.add('hidden');
+            empty.classList.remove('flex');
+
+            grid.innerHTML = filtered.map((cam) => buildWebcamCard(cam)).join('');
+
+            filtered.filter((c) => c.type === 'html' && c.html).forEach((cam) => {
+                const frame = grid.querySelector('iframe[data-html-cam="' + CSS.escape(cam.id) + '"]');
+                if (frame) frame.srcdoc = buildSandboxedHtml(cam.html);
+            });
+
+            filtered.filter((c) => c.type === 'hls' && c.url).forEach((cam) => {
+                const video = grid.querySelector('video[data-hls-cam="' + CSS.escape(cam.id) + '"]');
+                if (video) mountHlsStream(video, cam, false);
+            });
+
+            lucide.createIcons({ nodes: [grid] });
+        }
+
+        function buildWebcamCard(cam) {
+            const liveUrl = withCacheBuster(cam.url, cacheTimestamp);
+            const posterUrl = cam.poster ? withCacheBuster(cam.poster, cacheTimestamp) : '';
+            const extLink = cam.externalUrl || cam.url || '';
+
+            const badgeText =
+                cam.type === 'hls' ? 'HLS STREAM' :
+                cam.type === 'html' ? 'HTML WIDGET' :
+                cam.type === 'embed' ? 'EMBED' : 'LIVE FOTO';
+
+            let mediaHTML = '';
+
+            if (cam.type === 'hls') {
+                mediaHTML =
+                    '<video data-hls-cam="' + esc(cam.id) + '" ' +
+                        (posterUrl ? 'poster="' + esc(posterUrl) + '" ' : '') +
+                        'class="w-full h-full object-cover bg-slate-950" controls autoplay muted playsinline></video>' +
+                    '<div class="hls-loading absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-md text-[11px] font-medium text-sky-300 border border-white/10 pointer-events-none">Stream verbinden...</div>' +
+                    '<div class="hls-fallback hidden absolute inset-0 flex-col justify-between p-3.5 bg-slate-900 text-slate-200">' +
+                        (posterUrl ? '<img src="' + esc(posterUrl) + '" onerror="this.remove()" alt="Snapshot" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none">' : '') +
+                        '<div class="relative z-10 inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded-lg bg-slate-950/85 border border-amber-500/30 text-amber-300 text-[11px] font-semibold backdrop-blur-md">' +
+                            '<i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>' +
+                            '<span>Stream geblokkeerd of offline — snapshot getoond</span>' +
+                        '</div>' +
+                        '<div class="relative z-10 flex flex-wrap items-center gap-2 self-start bg-slate-950/85 p-2 rounded-xl border border-white/10 backdrop-blur-md">' +
+                            '<button type="button" onclick="refreshSingleCam(\'' + esc(cam.id) + '\')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">Opnieuw proberen</button>' +
+                            (extLink ? '<a href="' + esc(extLink) + '" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition">Originele pagina</a>' : '') +
+                        '</div>' +
+                    '</div>';
+            } else if (cam.type === 'html') {
+                mediaHTML =
+                    '<iframe data-html-cam="' + esc(cam.id) + '" ' +
+                        'sandbox="allow-scripts allow-same-origin allow-popups allow-forms" ' +
+                        'class="w-full h-full border-0 bg-slate-950" loading="lazy" title="' + esc(cam.title) + '"></iframe>';
+            } else if (cam.type === 'embed') {
+                mediaHTML =
+                    '<iframe data-embed-cam="' + esc(cam.id) + '" src="' + esc(liveUrl) + '" ' +
+                        'class="w-full h-full border-0 bg-slate-950" loading="lazy" allow="autoplay; fullscreen" title="' + esc(cam.title) + '"></iframe>';
+            } else {
+                mediaHTML =
+                    '<img data-img-cam="' + esc(cam.id) + '" src="' + esc(liveUrl) + '" alt="' + esc(cam.title) + '" loading="lazy" ' +
+                        'onclick="openTheaterModal(\'' + esc(cam.id) + '\')" ' +
+                        'onerror="handleImageError(this)" ' +
+                        'class="w-full h-full object-cover cursor-zoom-in transition-transform duration-500 group-hover:scale-[1.02]">' +
+                    '<div class="img-fallback hidden absolute inset-0 flex-col items-center justify-center p-4 text-center bg-slate-900 text-slate-300">' +
+                        '<i data-lucide="image-off" class="w-8 h-8 text-slate-500 mb-2"></i>' +
+                        '<p class="text-xs font-semibold text-white mb-1">Afbeelding kon niet worden geladen</p>' +
+                        '<p class="text-[11px] text-slate-400 mb-3">Controleer de link of open de bronpagina.</p>' +
+                        '<div class="flex items-center gap-2">' +
+                            '<button type="button" onclick="refreshSingleCam(\'' + esc(cam.id) + '\')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold transition">Opnieuw</button>' +
+                            (extLink ? '<a href="' + esc(extLink) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition">Open bron</a>' : '') +
+                        '</div>' +
+                    '</div>';
+            }
+
+            return (
+                '<article class="group bg-slate-900/90 border border-slate-800/90 hover:border-sky-500/40 rounded-2xl overflow-hidden shadow-lg shadow-slate-950/40 flex flex-col transition">' +
+                    // Kaart Header
+                    '<div class="px-4 py-3 flex items-start justify-between gap-2 border-b border-slate-800/80">' +
+                        '<div class="min-w-0">' +
+                            '<div class="flex items-center gap-2 mb-1">' +
+                                '<span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/25 text-[11px] font-bold truncate">' + esc(cam.resort) + '</span>' +
+                                '<span class="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-emerald-400 shrink-0">' +
+                                    '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>' + badgeText +
+                                '</span>' +
+                            '</div>' +
+                            '<h3 class="text-sm font-bold text-white truncate" title="' + esc(cam.title) + '">' + esc(cam.title) + '</h3>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1 shrink-0">' +
+                            '<button type="button" onclick="refreshSingleCam(\'' + esc(cam.id) + '\')" class="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition" title="Ververs deze webcam">' +
+                                '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>' +
+                            '</button>' +
+                            '<button type="button" onclick="openEditModal(\'' + esc(cam.id) + '\')" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="Bewerken">' +
+                                '<i data-lucide="pencil" class="w-3.5 h-3.5"></i>' +
+                            '</button>' +
+                            '<button type="button" onclick="confirmDeleteCam(\'' + esc(cam.id) + '\')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition" title="Verwijderen">' +
+                                '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+
+                    // 16:9 Media Container
+                    '<div class="relative aspect-video w-full bg-slate-950 overflow-hidden">' +
+                        mediaHTML +
+                    '</div>' +
+
+                    // Kaart Footer
+                    '<div class="px-4 py-2.5 bg-slate-900/60 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs">' +
+                        (extLink
+                            ? '<a href="' + esc(extLink) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-slate-400 hover:text-sky-300 font-medium transition truncate">' +
+                                '<i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0"></i>' +
+                                '<span class="truncate">Open bron / 360°</span>' +
+                              '</a>'
+                            : '<span class="text-slate-600 text-[11px]">Geen externe link</span>') +
+                        '<button type="button" onclick="openTheaterModal(\'' + esc(cam.id) + '\')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-500 text-slate-200 hover:text-slate-950 font-semibold transition shrink-0">' +
+                            '<i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>' +
+                            '<span>Theatermodus</span>' +
+                        '</button>' +
+                    '</div>' +
+                '</article>'
+            );
+        }
+
+        function handleImageError(img) {
+            img.classList.add('hidden');
+            const fallback = img.parentElement.querySelector('.img-fallback');
+            if (fallback) {
+                fallback.classList.remove('hidden');
+                fallback.classList.add('flex');
+            }
+        }
+
+        // =========================================================================
+        // 9. TOEVOEGEN / BEWERKEN MODAL
+        // =========================================================================
+        function openAddModal() {
+            document.getElementById('cam-modal-title').textContent = 'Webcam toevoegen';
+            document.getElementById('field-id').value = '';
+            document.getElementById('cam-form').reset();
+            if (activeResort !== 'ALL') {
+                document.getElementById('field-resort').value = activeResort;
+            }
+            syncFormFields();
+            document.getElementById('cam-modal').classList.remove('hidden');
+            lucide.createIcons({ nodes: [document.getElementById('cam-modal')] });
+        }
+
+        function openEditModal(camId) {
+            const cam = webcams.find((c) => c.id === camId);
+            if (!cam) return;
+
+            document.getElementById('cam-modal-title').textContent = 'Webcam bewerken';
+            document.getElementById('field-id').value = cam.id;
+            document.getElementById('field-resort').value = cam.resort;
+            document.getElementById('field-title').value = cam.title;
+            document.getElementById('field-url').value = cam.url || '';
+            document.getElementById('field-poster').value = cam.poster || '';
+            document.getElementById('field-html').value = cam.html || '';
+            document.getElementById('field-external').value = cam.externalUrl || '';
+
+            const radio = document.querySelector('input[name="cam-type"][value="' + cam.type + '"]');
+            if (radio) radio.checked = true;
+
+            syncFormFields();
+            document.getElementById('cam-modal').classList.remove('hidden');
+            lucide.createIcons({ nodes: [document.getElementById('cam-modal')] });
+        }
+
+        function closeCamModal() {
+            document.getElementById('cam-modal').classList.add('hidden');
+        }
+
+        function autoDetectM3u8(urlValue) {
+            if (/\.m3u8(\?|$)/i.test(urlValue.trim())) {
+                const hlsRadio = document.querySelector('input[name="cam-type"][value="hls"]');
+                if (hlsRadio && !hlsRadio.checked) {
+                    hlsRadio.checked = true;
+                    syncFormFields();
+                }
+            }
+        }
+
+        function syncFormFields() {
+            const type = document.querySelector('input[name="cam-type"]:checked')?.value || 'image';
+            const groupUrl = document.getElementById('group-url');
+            const groupPoster = document.getElementById('group-poster');
+            const groupHtml = document.getElementById('group-html');
+            const labelUrl = document.getElementById('label-url');
+            const fieldUrl = document.getElementById('field-url');
+            const fieldHtml = document.getElementById('field-html');
+            const helper = document.getElementById('form-helper');
+
+            groupPoster.classList.add('hidden');
+
+            if (type === 'html') {
+                groupUrl.classList.add('hidden');
+                groupHtml.classList.remove('hidden');
+                fieldUrl.removeAttribute('required');
+                fieldHtml.setAttribute('required', 'required');
+                helper.innerHTML = 'Plak een volledige <code>&lt;iframe&gt;</code>, <code>&lt;script&gt;</code> of embed-code. Deze wordt veilig in een geïsoleerde sandbox geladen.';
+            } else if (type === 'hls') {
+                groupUrl.classList.remove('hidden');
+                groupPoster.classList.remove('hidden');
+                groupHtml.classList.add('hidden');
+                fieldUrl.setAttribute('required', 'required');
+                fieldHtml.removeAttribute('required');
+                labelUrl.textContent = 'HLS Livestream URL (.m3u8) *';
+                fieldUrl.placeholder = 'https://s1.live-panorama.com/keblivestreaming/streams/schmitten15.m3u8';
+                helper.innerHTML = 'Speelt live videostreams (.m3u8) af via hls.js. Vul optioneel een poster-afbeelding in als terugvaloptie bij CORS-beveiliging.';
+            } else if (type === 'embed') {
+                groupUrl.classList.remove('hidden');
+                groupHtml.classList.add('hidden');
+                fieldUrl.setAttribute('required', 'required');
+                fieldHtml.removeAttribute('required');
+                labelUrl.textContent = 'Embed URL (iframe / YouTube) *';
+                fieldUrl.placeholder = 'https://www.youtube.com/embed/...';
+                helper.innerHTML = 'Gebruik een directe embed-link (zoals <code>youtube.com/embed/...</code> of een Roundshot embed URL).';
+            } else {
+                groupUrl.classList.remove('hidden');
+                groupHtml.classList.add('hidden');
+                fieldUrl.setAttribute('required', 'required');
+                fieldHtml.removeAttribute('required');
+                labelUrl.textContent = 'Afbeeldings-URL (.jpg / .png) *';
+                fieldUrl.placeholder = 'https://panodata.panomax.com/cams/189/recent_reduced.jpg';
+                helper.innerHTML = 'Rechtstreekse link naar een webcamfoto (.jpg of .png). Wordt automatisch ververst zonder cache.';
+            }
+        }
+
+        function handleSaveWebcam(event) {
+            event.preventDefault();
+            const id = document.getElementById('field-id').value;
+            const resort = document.getElementById('field-resort').value.trim();
+            const title = document.getElementById('field-title').value.trim();
+            let type = document.querySelector('input[name="cam-type"]:checked').value;
+            const url = document.getElementById('field-url').value.trim();
+            const poster = document.getElementById('field-poster').value.trim();
+            const html = document.getElementById('field-html').value.trim();
+            const externalUrl = document.getElementById('field-external').value.trim();
+
+            if (!resort || !title) return;
+            if (type === 'html' && !html) return;
+            if (type !== 'html' && !url) return;
+
+            if (type !== 'html' && /\.m3u8(\?|$)/i.test(url)) {
+                type = 'hls';
+            }
+
+            const payload = {
+                id: id || ('cam-' + Date.now()),
+                resort,
+                title,
+                type,
+                url: type === 'html' ? '' : url,
+                poster: type === 'hls' ? poster : '',
+                html: type === 'html' ? html : '',
+                externalUrl
+            };
+
+            if (id) {
+                const idx = webcams.findIndex((c) => c.id === id);
+                if (idx !== -1) webcams[idx] = payload;
+                showToast('Webcam bijgewerkt!', 'success');
+            } else {
+                webcams.unshift(payload);
+                showToast(resort + ' — ' + title + ' toegevoegd!', 'success');
+            }
+
+            saveCams();
+            closeCamModal();
+            renderResortFilters();
+            renderGrid();
+        }
+
+        // =========================================================================
+        // 10. THEATERMODUS & FULLSCREEN SLIDESHOW CARROUSEL
+        // =========================================================================
+        function buildPlaylist(sourceList, orderMode, startCamId) {
+            let list = [...sourceList];
+            if (orderMode === 'resort') {
+                // Groepeer netjes per skigebied in volgorde van voorkomen
+                const resortOrder = [];
+                list.forEach((c) => {
+                    if (!resortOrder.includes(c.resort)) resortOrder.push(c.resort);
+                });
+                list.sort((a, b) => resortOrder.indexOf(a.resort) - resortOrder.indexOf(b.resort));
+            } else if (orderMode === 'shuffle') {
+                // Fisher-Yates shuffle
+                for (let i = list.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [list[i], list[j]] = [list[j], list[i]];
+                }
+            }
+
+            if (startCamId) {
+                const idx = list.findIndex((c) => c.id === startCamId);
+                if (idx > 0) {
+                    // Zet gekozen startcamera vooraan bij shuffle, of behoud positie bij resort
+                    if (orderMode === 'shuffle') {
+                        const [picked] = list.splice(idx, 1);
+                        list.unshift(picked);
+                    }
+                }
+            }
+            return list;
+        }
+
+        function startSlideshow() {
+            const source = getFilteredWebcams();
+            if (source.length === 0) {
+                showToast('Geen webcams beschikbaar voor de slideshow.', 'error');
+                return;
+            }
+            slideshowPlaylist = buildPlaylist(source, slideshowOrder, null);
+            slideshowIndex = 0;
+            slideshowPlaying = true;
+            slideshowElapsed = 0;
+            openTheaterWithCurrentSlide(true);
+        }
+
+        function openTheaterModal(camId) {
+            const source = getFilteredWebcams();
+            const baseList = source.some((c) => c.id === camId) ? source : webcams;
+            if (baseList.length === 0) return;
+
+            slideshowPlaylist = buildPlaylist(baseList, slideshowOrder, camId);
+            const foundIdx = slideshowPlaylist.findIndex((c) => c.id === camId);
+            slideshowIndex = foundIdx >= 0 ? foundIdx : 0;
+            slideshowPlaying = true;
+            slideshowElapsed = 0;
+            openTheaterWithCurrentSlide(false);
+        }
+
+        function openTheaterWithCurrentSlide(requestFs) {
+            const modal = document.getElementById('theater-modal');
+            modal.classList.remove('hidden');
+            updateOrderButtonsUI();
+            updatePlayPauseUI();
+            renderJumpDropdown();
+            loadCurrentSlide();
+            startSlideshowTicker();
+            wakeTheaterHud();
+
+            if (requestFs && modal.requestFullscreen && !document.fullscreenElement) {
+                modal.requestFullscreen().catch(() => {
+                    // Browser kan fullscreen blokkeren zonder directe toestemming; modal vult scherm al 100%
+                });
+            }
+        }
+
+        function loadCurrentSlide() {
+            if (slideshowPlaylist.length === 0) return;
+            const cam = slideshowPlaylist[slideshowIndex];
+            if (!cam) return;
+
+            theaterCamId = cam.id;
+            slideshowElapsed = 0;
+
+            document.getElementById('theater-resort').textContent = cam.resort;
+            document.getElementById('theater-title').textContent = cam.title;
+            document.getElementById('theater-counter').textContent = (slideshowIndex + 1) + ' / ' + slideshowPlaylist.length;
+            document.getElementById('slideshow-jump-select').value = String(slideshowIndex);
+
+            const extBtn = document.getElementById('theater-external');
+            const extLink = cam.externalUrl || cam.url || '';
+            if (extLink) {
+                extBtn.href = extLink;
+                extBtn.classList.remove('hidden');
+                extBtn.classList.add('flex');
+            } else {
+                extBtn.classList.add('hidden');
+                extBtn.classList.remove('flex');
+            }
+
+            updateSlideshowProgressUI();
+            refreshTheaterMedia();
+            lucide.createIcons({ nodes: [document.getElementById('theater-modal')] });
+        }
+
+        function nextSlide(manual) {
+            if (slideshowPlaylist.length === 0) return;
+            if (slideshowPlaylist.length === 1) {
+                slideshowElapsed = 0;
+                refreshTheaterMedia();
+                return;
+            }
+
+            const prevCamId = slideshowPlaylist[slideshowIndex]?.id;
+            slideshowIndex += 1;
+
+            if (slideshowIndex >= slideshowPlaylist.length) {
+                slideshowIndex = 0;
+                // Bij shuffle: schud opnieuw voor een eindeloze loop zonder directe herhaling
+                if (slideshowOrder === 'shuffle') {
+                    slideshowPlaylist = buildPlaylist(slideshowPlaylist, 'shuffle', null);
+                    if (slideshowPlaylist.length > 1 && slideshowPlaylist[0].id === prevCamId) {
+                        const [first] = slideshowPlaylist.splice(0, 1);
+                        slideshowPlaylist.push(first);
+                    }
+                    renderJumpDropdown();
+                }
+            }
+
+            loadCurrentSlide();
+            if (manual) wakeTheaterHud();
+        }
+
+        function prevSlide() {
+            if (slideshowPlaylist.length === 0) return;
+            slideshowIndex = (slideshowIndex - 1 + slideshowPlaylist.length) % slideshowPlaylist.length;
+            loadCurrentSlide();
+            wakeTheaterHud();
+        }
+
+        function jumpToSlide(idx) {
+            if (idx >= 0 && idx < slideshowPlaylist.length) {
+                slideshowIndex = idx;
+                loadCurrentSlide();
+            }
+        }
+
+        function toggleSlideshowPlay() {
+            slideshowPlaying = !slideshowPlaying;
+            updatePlayPauseUI();
+            updateSlideshowProgressUI();
+            wakeTheaterHud();
+        }
+
+        function setSlideshowDuration(seconds) {
+            slideshowDuration = seconds;
+            slideshowElapsed = 0;
+            savePrefs();
+            updateSlideshowProgressUI();
+        }
+
+        function setSlideshowOrder(mode) {
+            if (slideshowOrder === mode) return;
+            slideshowOrder = mode;
+            savePrefs();
+
+            const currentId = theaterCamId;
+            slideshowPlaylist = buildPlaylist(slideshowPlaylist, slideshowOrder, currentId);
+            const idx = slideshowPlaylist.findIndex((c) => c.id === currentId);
+            slideshowIndex = idx >= 0 ? idx : 0;
+
+            updateOrderButtonsUI();
+            renderJumpDropdown();
+            document.getElementById('theater-counter').textContent = (slideshowIndex + 1) + ' / ' + slideshowPlaylist.length;
+            document.getElementById('slideshow-jump-select').value = String(slideshowIndex);
+            lucide.createIcons({ nodes: [document.getElementById('theater-modal')] });
+        }
+
+        function reshufflePlaylist() {
+            if (slideshowPlaylist.length <= 1) return;
+            const currentId = theaterCamId;
+            slideshowPlaylist = buildPlaylist(slideshowPlaylist, 'shuffle', null);
+            if (slideshowPlaylist[0].id === currentId && slideshowPlaylist.length > 1) {
+                const [first] = slideshowPlaylist.splice(0, 1);
+                slideshowPlaylist.push(first);
+            }
+            slideshowIndex = 0;
+            renderJumpDropdown();
+            loadCurrentSlide();
+            showToast('Afspeellijst opnieuw geschud!', 'info');
+        }
+
+        function startSlideshowTicker() {
+            if (slideshowTickTimer) clearInterval(slideshowTickTimer);
+            slideshowTickTimer = setInterval(() => {
+                if (!theaterCamId || !slideshowPlaying || slideshowPlaylist.length === 0) return;
+                slideshowElapsed += 0.25;
+                if (slideshowElapsed >= slideshowDuration) {
+                    nextSlide(false);
+                } else {
+                    updateSlideshowProgressUI();
+                }
+            }, 250);
+        }
+
+        function updateSlideshowProgressUI() {
+            const bar = document.getElementById('slideshow-progress');
+            const label = document.getElementById('slideshow-timer-text');
+            const pct = Math.min(100, Math.max(0, (slideshowElapsed / slideshowDuration) * 100));
+            bar.style.width = pct + '%';
+
+            const remaining = Math.max(0, Math.ceil(slideshowDuration - slideshowElapsed));
+            if (slideshowPlaylist.length <= 1) {
+                label.textContent = '1 webcam in selectie';
+            } else if (!slideshowPlaying) {
+                label.textContent = 'Gepauzeerd (' + remaining + 's)';
+            } else {
+                label.textContent = 'Volgende over ' + remaining + 's';
+            }
+        }
+
+        function updatePlayPauseUI() {
+            const btn = document.getElementById('slideshow-toggle-btn');
+            if (slideshowPlaying) {
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition';
+                btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i><span>Pauzeren</span>';
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition';
+                btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span>Hervatten</span>';
+            }
+            lucide.createIcons({ nodes: [btn] });
+        }
+
+        function updateOrderButtonsUI() {
+            const resortBtn = document.getElementById('order-resort-btn');
+            const shuffleBtn = document.getElementById('order-shuffle-btn');
+            const reshuffleBtn = document.getElementById('reshuffle-btn');
+
+            if (slideshowOrder === 'resort') {
+                resortBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition bg-sky-500 text-slate-950';
+                shuffleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition text-slate-300 hover:text-white';
+                reshuffleBtn.classList.add('hidden');
+                reshuffleBtn.classList.remove('flex');
+            } else {
+                resortBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition text-slate-300 hover:text-white';
+                shuffleBtn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition bg-sky-500 text-slate-950';
+                reshuffleBtn.classList.remove('hidden');
+                reshuffleBtn.classList.add('flex');
+            }
+        }
+
+        function renderJumpDropdown() {
+            const select = document.getElementById('slideshow-jump-select');
+            select.innerHTML = slideshowPlaylist.map((cam, idx) =>
+                '<option value="' + idx + '" class="bg-slate-900">' + (idx + 1) + '. ' + esc(cam.resort) + ' — ' + esc(cam.title) + '</option>'
+            ).join('');
+            select.value = String(slideshowIndex);
+        }
+
+        function toggleBrowserFullscreen() {
+            const modal = document.getElementById('theater-modal');
+            if (!document.fullscreenElement) {
+                if (modal.requestFullscreen) {
+                    modal.requestFullscreen().catch(() => {
+                        showToast('Volledig scherm werd geblokkeerd door de browser.', 'info');
+                    });
+                }
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function updateFullscreenButtonUI() {
+            const btn = document.getElementById('theater-fullscreen-btn');
+            if (!btn) return;
+            if (document.fullscreenElement) {
+                btn.innerHTML = '<i data-lucide="minimize" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Sluit fullscreen</span>';
+            } else {
+                btn.innerHTML = '<i data-lucide="maximize" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Fullscreen</span>';
+            }
+            lucide.createIcons({ nodes: [btn] });
+        }
+
+        function wakeTheaterHud() {
+            const modal = document.getElementById('theater-modal');
+            modal.classList.remove('hud-hidden');
+            if (hudIdleTimer) clearTimeout(hudIdleTimer);
+            hudIdleTimer = setTimeout(() => {
+                if (document.fullscreenElement && !modal.classList.contains('hidden')) {
+                    modal.classList.add('hud-hidden');
+                }
+            }, 3500);
+        }
+
+        function refreshTheaterMedia() {
+            if (!theaterCamId) return;
+            const cam = webcams.find((c) => c.id === theaterCamId);
+            if (!cam) return;
+
+            const stage = document.getElementById('theater-stage');
+
+            if (theaterHls) {
+                try { theaterHls.destroy(); } catch (e) {}
+                theaterHls = null;
+            }
+
+            if (cam.type === 'html' && cam.html) {
+                stage.innerHTML = '';
+                const frame = document.createElement('iframe');
+                frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms');
+                frame.className = 'w-full h-full border-0 bg-black';
+                frame.srcdoc = buildSandboxedHtml(cam.html);
+                stage.appendChild(frame);
+                return;
+            }
+
+            if (cam.type === 'hls' && cam.url) {
+                const posterUrl = cam.poster ? withCacheBuster(cam.poster, Date.now()) : '';
+                const extLink = cam.externalUrl || cam.url;
+                stage.innerHTML =
+                    '<video class="w-full h-full object-contain bg-black" controls autoplay muted playsinline ' +
+                        (posterUrl ? 'poster="' + esc(posterUrl) + '"' : '') + '></video>' +
+                    '<div class="hls-loading absolute top-4 left-4 px-3 py-1.5 rounded-xl bg-slate-950/85 text-xs font-medium text-sky-300 border border-white/10 pointer-events-none">Livestream verbinden...</div>' +
+                    '<div class="hls-fallback hidden absolute inset-0 flex-col justify-between p-6 bg-slate-950 text-slate-200">' +
+                        (posterUrl ? '<img src="' + esc(posterUrl) + '" onerror="this.remove()" alt="Snapshot" class="absolute inset-0 w-full h-full object-contain opacity-65 pointer-events-none">' : '') +
+                        '<div class="relative z-10 inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-500/30 text-amber-300 text-xs font-semibold">' +
+                            '<i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>' +
+                            '<span>Stream geblokkeerd of offline — snapshot getoond</span>' +
+                        '</div>' +
+                        '<div class="relative z-10 flex items-center gap-2.5 self-start bg-slate-950/90 p-2.5 rounded-2xl border border-white/10">' +
+                            '<button type="button" onclick="refreshTheaterMedia()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition">Opnieuw proberen</button>' +
+                            '<a href="' + esc(extLink) + '" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition">Originele pagina</a>' +
+                        '</div>' +
+                    '</div>';
+                lucide.createIcons({ nodes: [stage] });
+                mountHlsStream(stage.querySelector('video'), cam, true);
+                return;
+            }
+
+            const liveUrl = withCacheBuster(cam.url, Date.now());
+            if (cam.type === 'embed') {
+                stage.innerHTML = '<iframe src="' + esc(liveUrl) + '" class="w-full h-full border-0" allow="autoplay; fullscreen"></iframe>';
+            } else {
+                const hdUrl = liveUrl.replace('recent_reduced.jpg', 'recent.jpg');
+                stage.innerHTML =
+                    '<img src="' + esc(hdUrl) + '" ' +
+                        'onerror="this.onerror=null; this.src=\'' + esc(liveUrl) + '\';" ' +
+                        'alt="' + esc(cam.title) + '" class="max-w-full max-h-full object-contain select-none">';
+            }
+        }
+
+        function closeTheaterModal() {
+            if (slideshowTickTimer) {
+                clearInterval(slideshowTickTimer);
+                slideshowTickTimer = null;
+            }
+            if (hudIdleTimer) {
+                clearTimeout(hudIdleTimer);
+                hudIdleTimer = null;
+            }
+            if (theaterHls) {
+                try { theaterHls.destroy(); } catch (e) {}
+                theaterHls = null;
+            }
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+            theaterCamId = null;
+            const modal = document.getElementById('theater-modal');
+            modal.classList.remove('hud-hidden');
+            modal.classList.add('hidden');
+            document.getElementById('theater-stage').innerHTML = '';
+        }
+
+        // =========================================================================
+        // 11. VERWIJDEREN, RESETTEN, EXPORT, DEELCODE & IMPORT
+        // =========================================================================
+        let pendingConfirmAction = null;
+
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            pendingConfirmAction = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            lucide.createIcons({ nodes: [document.getElementById('confirm-modal')] });
+        }
+
+        function closeConfirmModal() {
+            pendingConfirmAction = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+            closeConfirmModal();
+        });
+
+        function confirmDeleteCam(camId) {
+            const cam = webcams.find((c) => c.id === camId);
+            if (!cam) return;
+            openConfirmModal(
+                'Webcam verwijderen?',
+                'Wil je "' + cam.resort + ' — ' + cam.title + '" verwijderen uit je overzicht?',
+                () => {
+                    webcams = webcams.filter((c) => c.id !== camId);
+                    saveCams();
+                    renderResortFilters();
+                    renderGrid();
+                    showToast('Webcam verwijderd.', 'info');
+                }
+            );
+        }
+
+        function confirmResetDefaults() {
+            openConfirmModal(
+                'Standaardlijst herstellen?',
+                'Al je eigen wijzigingen worden vervangen door de ' + DEFAULT_WEBCAMS.length + ' standaard webcams.',
+                () => {
+                    webcams = DEFAULT_WEBCAMS.map(normalizeWebcam);
+                    saveCams();
+                    activeResort = 'ALL';
+                    renderResortFilters();
+                    renderGrid();
+                    showToast('Standaard webcams hersteld!', 'success');
+                }
+            );
+        }
+
+        function toggleManageMenu() {
+            document.getElementById('manage-menu').classList.toggle('hidden');
+        }
+
+        function exportConfig() {
+            const blob = new Blob([JSON.stringify(webcams, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'skicam-overzicht-backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Configuratie geëxporteerd als JSON!', 'success');
+        }
+
+        function applyImportedPayload(rawData) {
+            let items = [];
+            let prefs = null;
+
+            if (Array.isArray(rawData)) {
+                items = rawData;
+            } else if (rawData && typeof rawData === 'object' && Array.isArray(rawData.webcams)) {
+                items = rawData.webcams;
+                if (rawData.preferences && typeof rawData.preferences === 'object') {
+                    prefs = rawData.preferences;
+                }
+            } else {
+                throw new Error('Ongeldig formaat');
+            }
+
+            const valid = items
+                .filter((item) => item && item.resort && item.title && (item.url || item.html))
+                .map(normalizeWebcam);
+
+            if (valid.length === 0) {
+                showToast('Geen geldige webcams gevonden.', 'error');
+                return false;
+            }
+
+            webcams = valid;
+            if (prefs) {
+                if ([1, 2, 3].includes(prefs.gridCols)) gridCols = prefs.gridCols;
+                if (typeof prefs.refreshSeconds === 'number') {
+                    refreshSeconds = prefs.refreshSeconds;
+                    countdown = refreshSeconds;
+                    document.getElementById('refresh-select').value = String(refreshSeconds);
+                    startRefreshTimer();
+                }
+                if ([10, 15, 30, 45, 60].includes(prefs.slideshowDuration)) {
+                    slideshowDuration = prefs.slideshowDuration;
+                    document.getElementById('slideshow-duration-select').value = String(slideshowDuration);
+                }
+                if (prefs.slideshowOrder === 'resort' || prefs.slideshowOrder === 'shuffle') {
+                    slideshowOrder = prefs.slideshowOrder;
+                }
+                applyGridColumnsUI();
+                savePrefs();
+            }
+
+            saveCams();
+            activeResort = 'ALL';
+            renderResortFilters();
+            renderGrid();
+            showToast(valid.length + ' webcams geladen!', 'success');
+            return true;
+        }
+
+        function exportFullBundle() {
+            const bundle = {
+                app: 'SkiCam Overzicht',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                preferences: {
+                    gridCols,
+                    refreshSeconds,
+                    slideshowDuration,
+                    slideshowOrder
+                },
+                webcams
+            };
+            const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'skicam-overzicht-compleet.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Volledige set + instellingen geëxporteerd!', 'success');
+        }
+
+        function encodeShareCode() {
+            const bundle = {
+                v: 1,
+                p: { gridCols, refreshSeconds, slideshowDuration, slideshowOrder },
+                w: webcams
+            };
+            const jsonStr = JSON.stringify(bundle);
+            const bytes = new TextEncoder().encode(jsonStr);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeSharePayload(text) {
+            const trimmed = String(text || '').trim();
+            if (!trimmed) throw new Error('Lege invoer');
+            if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+                return JSON.parse(trimmed);
+            }
+            const b64 = trimmed.replace(/-/g, '+').replace(/_/g, '/');
+            const padLen = (4 - (b64.length % 4)) % 4;
+            const binary = atob(b64 + '='.repeat(padLen));
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            const parsed = JSON.parse(new TextDecoder().decode(bytes));
+            if (parsed && Array.isArray(parsed.w)) {
+                return {
+                    webcams: parsed.w,
+                    preferences: parsed.p || null
+                };
+            }
+            return parsed;
+        }
+
+        function openShareCodeModal() {
+            document.getElementById('share-code-output').value = encodeShareCode();
+            document.getElementById('share-code-input').value = '';
+            document.getElementById('share-modal').classList.remove('hidden');
+            lucide.createIcons({ nodes: [document.getElementById('share-modal')] });
+        }
+
+        function closeShareCodeModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        function copyShareCode() {
+            const out = document.getElementById('share-code-output');
+            out.select();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(out.value).then(() => {
+                    showToast('Deelcode gekopieerd naar klembord!', 'success');
+                }).catch(() => {
+                    document.execCommand('copy');
+                    showToast('Deelcode gekopieerd!', 'success');
+                });
+            } else {
+                document.execCommand('copy');
+                showToast('Deelcode gekopieerd!', 'success');
+            }
+        }
+
+        function applyShareCode() {
+            const raw = document.getElementById('share-code-input').value;
+            try {
+                const decoded = decodeSharePayload(raw);
+                if (applyImportedPayload(decoded)) {
+                    closeShareCodeModal();
+                }
+            } catch (err) {
+                showToast('Ongeldige deelcode of JSON-tekst.', 'error');
+            }
+        }
+
+        function importConfig(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(String(e.target?.result || '[]'));
+                    applyImportedPayload(data);
+                } catch (err) {
+                    showToast('Kon JSON-bestand niet lezen.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
