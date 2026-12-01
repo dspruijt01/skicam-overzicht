@@ -874,18 +874,28 @@
                 if (video) mountHlsStream(video, cam, false);
             });
 
-            // 3. Embed iframes verversen
+            // 3. Embed iframes verversen (inclusief geforceerde herlading bij gelijke URL)
             document.querySelectorAll('iframe[data-embed-cam]').forEach((frame) => {
                 const id = frame.getAttribute('data-embed-cam');
                 const cam = webcams.find((c) => c.id === id);
-                if (cam && cam.url) frame.src = withCacheBuster(cam.url, cacheTimestamp);
+                if (!cam || !cam.url) return;
+                const nextSrc = withCacheBuster(cam.url, cacheTimestamp);
+                if (frame.src === nextSrc) {
+                    frame.src = 'about:blank';
+                    requestAnimationFrame(() => { frame.src = nextSrc; });
+                } else {
+                    frame.src = nextSrc;
+                }
             });
 
-            // 4. Custom HTML widgets herladen
+            // 4. Custom HTML widgets herladen (inclusief geforceerde herlading van scripts/spelers)
             document.querySelectorAll('iframe[data-html-cam]').forEach((frame) => {
                 const id = frame.getAttribute('data-html-cam');
                 const cam = webcams.find((c) => c.id === id);
-                if (cam && cam.html) frame.srcdoc = buildSandboxedHtml(cam.html);
+                if (!cam || !cam.html) return;
+                const nextDoc = buildSandboxedHtml(cam.html);
+                frame.srcdoc = '';
+                requestAnimationFrame(() => { frame.srcdoc = nextDoc; });
             });
 
             // 5. Theatermodus indien geopend
