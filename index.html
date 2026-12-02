@@ -31,21 +31,182 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        html.dark ::-webkit-scrollbar-track { background: #0f172a; }
+        html.dark ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        html.light ::-webkit-scrollbar-track { background: #f1f5f9; }
+        html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        html.light ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        /* Fullscreen HUD fade gedrag */
-        #theater-modal.hud-hidden .theater-hud {
+        /* Fullscreen & TV-modus HUD gedrag */
+        #theater-modal.hud-hidden .theater-hud,
+        #theater-modal.tv-mode .theater-hud {
             opacity: 0;
             pointer-events: none;
         }
-        #theater-modal.hud-hidden {
+        #theater-modal.hud-hidden,
+        #theater-modal.tv-mode.cursor-idle {
             cursor: none;
+        }
+        #theater-modal.tv-mode #tv-lower-badge {
+            opacity: 1;
+        }
+
+        /* =================================================================== */
+        /* LIGHT MODUS OVERRIDES (BEHOUDT DONKERE THEATER / SLIDESHOW STAGE)   */
+        /* =================================================================== */
+        html.light body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        html.light header {
+            background-color: rgba(255, 255, 255, 0.92);
+            border-color: #e2e8f0;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+        }
+        html.light header .border-slate-800\/80,
+        html.light footer {
+            border-color: #e2e8f0;
+        }
+        html.light header h1,
+        html.light main h2,
+        html.light main h3,
+        html.light #cam-modal h2,
+        html.light #share-modal h2,
+        html.light #confirm-modal h3 {
+            color: #0f172a;
+        }
+        html.light header p,
+        html.light footer,
+        html.light .text-slate-400 {
+            color: #475569;
+        }
+        html.light .text-slate-500 {
+            color: #64748b;
+        }
+        html.light .text-slate-200,
+        html.light .text-slate-300 {
+            color: #1e293b;
+        }
+        html.light .text-slate-100 {
+            color: #0f172a;
+        }
+        html.light .bg-slate-950\/40,
+        html.light .bg-slate-950\/60,
+        html.light .bg-slate-950\/70 {
+            background-color: #f1f5f9;
+        }
+        html.light .bg-slate-900,
+        html.light .bg-slate-900\/90,
+        html.light .bg-slate-900\/60 {
+            background-color: #ffffff;
+        }
+        html.light .bg-slate-800,
+        html.light .bg-slate-800\/90,
+        html.light .bg-slate-800\/80,
+        html.light .bg-slate-800\/60,
+        html.light .bg-slate-800\/50 {
+            background-color: #f1f5f9;
+        }
+        html.light .hover\:bg-slate-800:hover,
+        html.light .hover\:bg-slate-700:hover {
+            background-color: #e2e8f0;
+        }
+        html.light .border-slate-800,
+        html.light .border-slate-800\/90,
+        html.light .border-slate-800\/80,
+        html.light .border-slate-700,
+        html.light .border-slate-700\/90,
+        html.light .border-slate-700\/80 {
+            border-color: #cbd5e1;
+        }
+        html.light select option.bg-slate-900 {
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+        html.light .bg-sky-500\/15 {
+            background-color: rgba(14, 165, 233, 0.12);
+        }
+        html.light .text-sky-300 {
+            color: #0284c7;
+        }
+        html.light .text-sky-400 {
+            color: #0369a1;
+        }
+        html.light .bg-cyan-500\/10,
+        html.light .bg-cyan-500\/15,
+        html.light .bg-cyan-500\/20,
+        html.light .bg-cyan-950\/40,
+        html.light .bg-cyan-950\/25 {
+            background-color: rgba(6, 182, 212, 0.10);
+        }
+        html.light .text-cyan-300,
+        html.light .text-cyan-200,
+        html.light .text-cyan-100 {
+            color: #0e7490;
+        }
+        html.light .bg-emerald-500\/15 {
+            background-color: rgba(16, 185, 129, 0.12);
+        }
+        html.light .text-emerald-300,
+        html.light .text-emerald-400 {
+            color: #047857;
+        }
+        html.light #share-code-output {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        html.light #cam-modal input,
+        html.light #cam-modal textarea,
+        html.light #share-modal textarea {
+            background-color: #ffffff;
+            color: #0f172a;
+        }
+
+        /* Theater / Slideshow modal blijft altijd donker voor bioscoopcontrast */
+        html.light #theater-modal,
+        html.light #theater-modal #theater-stage {
+            background-color: #000000;
+            color: #f1f5f9;
+        }
+        html.light #theater-modal .theater-hud,
+        html.light #theater-modal #airplay-popover {
+            background-color: rgba(2, 6, 23, 0.92);
+            border-color: #1e293b;
+            color: #f1f5f9;
+        }
+        html.light #theater-modal #theater-title,
+        html.light #theater-modal #airplay-popover h3 {
+            color: #ffffff;
+        }
+        html.light #theater-modal .text-slate-300,
+        html.light #theater-modal .text-slate-200 {
+            color: #cbd5e1;
+        }
+        html.light #theater-modal .text-slate-400 {
+            color: #94a3b8;
+        }
+        html.light #theater-modal .bg-slate-800,
+        html.light #theater-modal .bg-slate-900 {
+            background-color: #1e293b;
+            color: #f1f5f9;
+        }
+        html.light #theater-modal .bg-slate-950\/75 {
+            background-color: rgba(2, 6, 23, 0.75);
+        }
+        html.light #theater-modal select option.bg-slate-900 {
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+        html.light #theater-modal .text-sky-300 {
+            color: #7dd3fc;
+        }
+        html.light #theater-modal .text-cyan-300 {
+            color: #67e8f9;
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200 transition-colors duration-200">
 
     <!-- Toast Notificatie Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
@@ -53,7 +214,7 @@
     <!-- ===================================================================== -->
     <!-- HEADER & BEDIENINGSBALK                                               -->
     <!-- ===================================================================== -->
-    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-xl border-b border-slate-800/90 shadow-lg shadow-slate-950/40">
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-xl border-b border-slate-800/90 shadow-lg shadow-slate-950/40 transition-colors duration-200">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
             <!-- Bovenste rij: Logo + Acties -->
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -103,6 +264,12 @@
                         <button type="button" data-cols="2" onclick="setGridColumns(2)" class="col-btn px-2.5 py-1.5 rounded-lg font-semibold transition">2</button>
                         <button type="button" data-cols="3" onclick="setGridColumns(3)" class="col-btn px-2.5 py-1.5 rounded-lg font-semibold transition">3</button>
                     </div>
+
+                    <!-- Dark / Light modus toggle -->
+                    <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-200 transition" title="Wissel tussen donkere en lichte weergave">
+                        <i data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+                        <span class="hidden md:inline" id="theme-toggle-label">Lichte modus</span>
+                    </button>
 
                     <!-- Webcam toevoegen -->
                     <button type="button" onclick="openAddModal()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/20 transition">
@@ -377,37 +544,95 @@
                 <span id="theater-counter" class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono text-[11px] shrink-0">1 / 1</span>
             </div>
 
-            <!-- Rechts: Verversen, Originele pagina, Fullscreen, Sluiten -->
+            <!-- Rechts: AirPlay, TV-modus, Verversen, Originele pagina, Fullscreen, Sluiten -->
             <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="refreshTheaterMedia()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 transition" title="Huidige webcam verversen">
+                <button type="button" id="theater-airplay-btn" onclick="event.stopPropagation(); handleAirPlayButton();" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-xs font-bold text-cyan-300 transition" title="Stream via AirPlay naar TV of Apple TV">
+                    <i data-lucide="airplay" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">AirPlay</span>
+                </button>
+                <button type="button" id="theater-tv-btn" onclick="event.stopPropagation(); toggleTvMode();" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-200 transition" title="Schakel strakke TV-modus aan/uit (T)">
+                    <i data-lucide="tv" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span class="hidden md:inline" id="theater-tv-label">TV-modus</span>
+                </button>
+                <button type="button" onclick="event.stopPropagation(); refreshTheaterMedia();" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-100 transition" title="Huidige webcam verversen">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
                     <span class="hidden md:inline">Verversen</span>
                 </button>
-                <a id="theater-external" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 transition" title="Open originele pagina">
+                <a id="theater-external" href="#" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 transition" title="Open originele pagina">
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     <span class="hidden md:inline">Bron</span>
                 </a>
-                <button type="button" id="theater-fullscreen-btn" onclick="toggleBrowserFullscreen()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-bold text-sky-300 transition" title="Volledig scherm aan/uit (F)">
+                <button type="button" id="theater-fullscreen-btn" onclick="event.stopPropagation(); toggleBrowserFullscreen();" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-xs font-bold text-sky-300 transition" title="Volledig scherm aan/uit (F)">
                     <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline" id="theater-fs-label">Fullscreen</span>
                 </button>
-                <button type="button" onclick="closeTheaterModal()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-white transition" title="Sluiten (Esc)">
+                <button type="button" onclick="event.stopPropagation(); closeTheaterModal();" class="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-white transition" title="Sluiten (Esc)">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
         </div>
 
-        <!-- Midden: Media Stage + Vorige/Volgende Pijlen -->
+        <!-- Midden: Media Stage + AirPlay-uitlegkaart + Vorige/Volgende Pijlen -->
         <div class="flex-1 relative w-full bg-black overflow-hidden flex items-center justify-center">
             <div id="theater-stage" class="w-full h-full flex items-center justify-center"></div>
 
+            <!-- AirPlay & TV-uitlegkaart -->
+            <div id="airplay-popover" onclick="event.stopPropagation();" class="hidden absolute top-4 right-4 sm:right-6 z-30 w-[calc(100vw-2rem)] max-w-md rounded-2xl bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 shadow-2xl p-4 text-xs text-slate-200">
+                <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center">
+                            <i data-lucide="airplay" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Streamen via AirPlay naar TV</h3>
+                            <p id="airplay-stream-hint" class="text-[10px] text-slate-400">Kies Synchrone weergave voor volledige slideshows of Native AirPlay voor .m3u8</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeAirPlayPopover()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" title="Sluiten">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-3">
+                        <div class="font-bold text-cyan-300 text-[11px] uppercase tracking-wider mb-1">1. Synchrone weergave (alle cams &amp; HUD)</div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Open op iPhone/iPad het <strong>Bedieningspaneel</strong> (of op Mac rechtsboven), tik op <strong>Synchrone weergave</strong> en kies je Apple TV of AirPlay-tv. Zo worden foto's, Panomax, embeds en de slideshow compleet getoond.
+                        </p>
+                    </div>
+                    <div class="rounded-xl bg-slate-950/75 border border-slate-800 p-3">
+                        <div class="font-bold text-sky-300 text-[11px] uppercase tracking-wider mb-1">2. Native Stream Casting (.m3u8)</div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Bij een live HLS-videostream opent de <strong>AirPlay</strong>-knop in Safari direct de native AirPlay-kiezer om de videostream naar je tv te sturen.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
+                    <button type="button" onclick="toggleTvMode(); closeAirPlayPopover();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] transition">
+                        <i data-lucide="tv" class="w-3.5 h-3.5"></i>
+                        <span>Activeer TV-modus</span>
+                    </button>
+                    <button type="button" onclick="closeAirPlayPopover()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] transition">
+                        Begrepen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Subtiele badge linksonder in TV-modus -->
+            <div id="tv-lower-badge" class="opacity-0 pointer-events-none transition-opacity duration-300 fixed bottom-5 left-5 z-20 flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-white/10 shadow-xl">
+                <span id="tv-badge-resort" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[11px] font-bold">Skigebied</span>
+                <span id="tv-badge-title" class="text-xs font-semibold text-white">Camera titel</span>
+                <span class="text-[10px] font-mono text-slate-400 pl-1 border-l border-slate-700">Druk op T voor menu</span>
+            </div>
+
             <!-- Vorige knop -->
-            <button type="button" onclick="prevSlide()" class="theater-hud transition-opacity duration-300 absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 p-3 rounded-2xl bg-slate-950/75 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 backdrop-blur-md shadow-xl z-20" title="Vorige webcam (Pijl links)">
+            <button type="button" onclick="event.stopPropagation(); prevSlide();" class="theater-hud transition-opacity duration-300 absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 p-3 rounded-2xl bg-slate-950/75 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 backdrop-blur-md shadow-xl z-20" title="Vorige webcam (Pijl links)">
                 <i data-lucide="chevron-left" class="w-6 h-6"></i>
             </button>
 
             <!-- Volgende knop -->
-            <button type="button" onclick="nextSlide(true)" class="theater-hud transition-opacity duration-300 absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 p-3 rounded-2xl bg-slate-950/75 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 backdrop-blur-md shadow-xl z-20" title="Volgende webcam (Pijl rechts)">
+            <button type="button" onclick="event.stopPropagation(); nextSlide(true);" class="theater-hud transition-opacity duration-300 absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 p-3 rounded-2xl bg-slate-950/75 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 backdrop-blur-md shadow-xl z-20" title="Volgende webcam (Pijl rechts)">
                 <i data-lucide="chevron-right" class="w-6 h-6"></i>
             </button>
         </div>
@@ -416,7 +641,7 @@
         <div class="theater-hud transition-opacity duration-300 bg-slate-950/90 backdrop-blur-md border-t border-slate-800/80 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 z-20 text-xs">
             <!-- Links: Play/Pause + Aftelteller -->
             <div class="flex items-center gap-2.5">
-                <button type="button" id="slideshow-toggle-btn" onclick="toggleSlideshowPlay()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition" title="Start / Pauzeer (Spatiebalk)">
+                <button type="button" id="slideshow-toggle-btn" onclick="event.stopPropagation(); toggleSlideshowPlay();" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition" title="Start / Pauzeer (Spatiebalk)">
                     <i data-lucide="pause" class="w-3.5 h-3.5 fill-current"></i>
                     <span id="slideshow-toggle-label">Pauzeren</span>
                 </button>
@@ -427,31 +652,31 @@
             <div class="flex flex-wrap items-center gap-2">
                 <!-- Volgorde toggle -->
                 <div class="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-0.5">
-                    <button type="button" id="order-resort-btn" onclick="setSlideshowOrder('resort')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition bg-sky-500 text-slate-950">
+                    <button type="button" id="order-resort-btn" onclick="event.stopPropagation(); setSlideshowOrder('resort');" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition bg-sky-500 text-slate-950">
                         <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
                         <span>Per skigebied</span>
                     </button>
-                    <button type="button" id="order-shuffle-btn" onclick="setSlideshowOrder('shuffle')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition text-slate-300 hover:text-white">
+                    <button type="button" id="order-shuffle-btn" onclick="event.stopPropagation(); setSlideshowOrder('shuffle');" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition text-slate-300 hover:text-white">
                         <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
                         <span>Shuffle</span>
                     </button>
                 </div>
 
                 <!-- Opnieuw schudden knop (alleen zichtbaar in shuffle modus) -->
-                <button type="button" id="reshuffle-btn" onclick="reshufflePlaylist()" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Volgorde opnieuw willekeurig husselen">
+                <button type="button" id="reshuffle-btn" onclick="event.stopPropagation(); reshufflePlaylist();" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition" title="Volgorde opnieuw willekeurig husselen">
                     <i data-lucide="dices" class="w-3.5 h-3.5 text-emerald-400"></i>
                     <span class="hidden sm:inline">Opnieuw husselen</span>
                 </button>
 
                 <!-- Snelkiezer dropdown -->
-                <select id="slideshow-jump-select" onchange="jumpToSlide(Number(this.value))" class="max-w-[200px] sm:max-w-[260px] bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer" title="Spring direct naar webcam"></select>
+                <select id="slideshow-jump-select" onclick="event.stopPropagation();" onchange="jumpToSlide(Number(this.value))" class="max-w-[200px] sm:max-w-[260px] bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer" title="Spring direct naar webcam"></select>
             </div>
 
             <!-- Rechts: Wisseltijd selector -->
             <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1.5">
                 <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-400"></i>
                 <label for="slideshow-duration-select" class="text-slate-400 hidden sm:inline">Wisseltijd:</label>
-                <select id="slideshow-duration-select" onchange="setSlideshowDuration(Number(this.value))" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
+                <select id="slideshow-duration-select" onclick="event.stopPropagation();" onchange="setSlideshowDuration(Number(this.value))" class="bg-transparent text-white font-bold focus:outline-none cursor-pointer">
                     <option value="10" class="bg-slate-900">10 sec</option>
                     <option value="15" class="bg-slate-900">15 sec</option>
                     <option value="30" selected class="bg-slate-900">30 sec</option>
@@ -664,6 +889,7 @@
         let countdown = 60;
         let timerId = null;
         let cacheTimestamp = Date.now();
+        let themeMode = 'dark'; // 'dark' | 'light'
 
         // Weer- & sneeuwbericht state
         let weatherVisible = true;
@@ -672,7 +898,7 @@
         let weatherLoading = false;
         let weatherLastUpdated = null;
 
-        // Theater & Slideshow state
+        // Theater, Slideshow & TV-modus state
         let theaterCamId = null;
         let slideshowPlaylist = [];
         let slideshowIndex = 0;
@@ -680,6 +906,7 @@
         let slideshowDuration = 30;
         let slideshowElapsed = 0;
         let slideshowOrder = 'resort'; // 'resort' | 'shuffle'
+        let tvMode = false;
         let slideshowTickTimer = null;
         let hudIdleTimer = null;
 
@@ -691,6 +918,7 @@
         // =========================================================================
         window.addEventListener('DOMContentLoaded', () => {
             loadState();
+            applyThemeUI();
             applyGridColumnsUI();
             applyWeatherPanelUI();
             renderResortFilters();
@@ -700,7 +928,7 @@
             updateLastRefreshedText();
             lucide.createIcons();
 
-            // Sneltoetsen voor modals & slideshow
+            // Sneltoetsen voor modals, TV-modus & slideshow
             document.addEventListener('keydown', (e) => {
                 const tag = document.activeElement?.tagName;
                 const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -716,6 +944,10 @@
                     }
                     if (!document.getElementById('share-modal').classList.contains('hidden')) {
                         closeShareCodeModal();
+                        return;
+                    }
+                    if (!document.getElementById('airplay-popover').classList.contains('hidden')) {
+                        closeAirPlayPopover();
                         return;
                     }
                     if (!document.getElementById('theater-modal').classList.contains('hidden')) {
@@ -740,6 +972,9 @@
                     } else if (e.key === 'f' || e.key === 'F') {
                         e.preventDefault();
                         toggleBrowserFullscreen();
+                    } else if (e.key === 't' || e.key === 'T') {
+                        e.preventDefault();
+                        toggleTvMode();
                     }
                 }
             });
@@ -751,6 +986,12 @@
                 const btn = document.getElementById('manage-menu-btn');
                 if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
                     menu.classList.add('hidden');
+                }
+
+                const popover = document.getElementById('airplay-popover');
+                const airplayBtn = document.getElementById('theater-airplay-btn');
+                if (popover && !popover.classList.contains('hidden') && !popover.contains(e.target) && airplayBtn && !airplayBtn.contains(e.target)) {
+                    closeAirPlayPopover();
                 }
             });
         });
@@ -787,6 +1028,12 @@
                     }
                     if (typeof prefs.weatherVisible === 'boolean') {
                         weatherVisible = prefs.weatherVisible;
+                    }
+                    if (typeof prefs.tvMode === 'boolean') {
+                        tvMode = prefs.tvMode;
+                    }
+                    if (prefs.themeMode === 'light' || prefs.themeMode === 'dark') {
+                        themeMode = prefs.themeMode;
                     }
                 }
             } catch (err) {
@@ -828,10 +1075,35 @@
                     refreshSeconds,
                     slideshowDuration,
                     slideshowOrder,
-                    weatherVisible
+                    weatherVisible,
+                    tvMode,
+                    themeMode
                 }));
             } catch (err) {
                 // Negeer opslagfouten in privémodus
+            }
+        }
+
+        function toggleTheme() {
+            themeMode = themeMode === 'dark' ? 'light' : 'dark';
+            savePrefs();
+            applyThemeUI();
+            renderResortFilters();
+            showToast(themeMode === 'light' ? 'Lichte modus geactiveerd' : 'Donkere modus geactiveerd', 'info');
+        }
+
+        function applyThemeUI() {
+            const root = document.documentElement;
+            const isLight = themeMode === 'light';
+            root.classList.toggle('light', isLight);
+            root.classList.toggle('dark', !isLight);
+
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) {
+                btn.innerHTML = isLight
+                    ? '<i data-lucide="moon" class="w-4 h-4 text-slate-700"></i><span class="hidden md:inline" id="theme-toggle-label">Donkere modus</span>'
+                    : '<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i><span class="hidden md:inline" id="theme-toggle-label">Lichte modus</span>';
+                lucide.createIcons({ nodes: [btn] });
             }
         }
 
@@ -867,11 +1139,18 @@
 
         function showToast(message, variant = 'info', action = null) {
             const container = document.getElementById('toast-container');
-            const styles = {
-                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
-                error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
-                info: 'bg-slate-900/95 border-sky-500/40 text-sky-200'
-            };
+            const isLight = themeMode === 'light';
+            const styles = isLight
+                ? {
+                    success: 'bg-emerald-50/95 border-emerald-400/60 text-emerald-900',
+                    error: 'bg-rose-50/95 border-rose-400/60 text-rose-900',
+                    info: 'bg-white/95 border-sky-400/60 text-slate-900'
+                }
+                : {
+                    success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                    error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+                    info: 'bg-slate-900/95 border-sky-500/40 text-sky-200'
+                };
             const icons = {
                 success: 'check-circle-2',
                 error: 'alert-circle',
@@ -888,7 +1167,7 @@
             if (action && action.label && typeof action.onClick === 'function') {
                 const actBtn = document.createElement('button');
                 actBtn.type = 'button';
-                actBtn.className = 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold whitespace-nowrap shrink-0 transition';
+                actBtn.className = 'px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 font-bold whitespace-nowrap shrink-0 transition';
                 actBtn.textContent = action.label;
                 actBtn.addEventListener('click', () => {
                     action.onClick();
@@ -938,15 +1217,15 @@
         }
 
         function getWeatherIconAndText(code) {
-            if (code === 0) return { icon: 'sun', color: 'text-amber-300', label: 'Zonnig' };
-            if ([1, 2].includes(code)) return { icon: 'cloud-sun', color: 'text-amber-200', label: 'Licht bewolkt' };
-            if (code === 3) return { icon: 'cloud', color: 'text-slate-300', label: 'Bewolkt' };
+            if (code === 0) return { icon: 'sun', color: 'text-amber-400', label: 'Zonnig' };
+            if ([1, 2].includes(code)) return { icon: 'cloud-sun', color: 'text-amber-300', label: 'Licht bewolkt' };
+            if (code === 3) return { icon: 'cloud', color: 'text-slate-400', label: 'Bewolkt' };
             if ([45, 48].includes(code)) return { icon: 'cloud-fog', color: 'text-slate-400', label: 'Mist / Laaghangend' };
-            if ([51, 53, 55, 56, 57].includes(code)) return { icon: 'cloud-drizzle', color: 'text-sky-300', label: 'Motregen' };
-            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: 'cloud-rain', color: 'text-sky-400', label: 'Regen' };
-            if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: 'snowflake', color: 'text-cyan-300', label: 'Sneeuwval' };
-            if ([95, 96, 99].includes(code)) return { icon: 'cloud-lightning', color: 'text-amber-400', label: 'Onweer' };
-            return { icon: 'cloud', color: 'text-slate-300', label: 'Wisselvallig' };
+            if ([51, 53, 55, 56, 57].includes(code)) return { icon: 'cloud-drizzle', color: 'text-sky-400', label: 'Motregen' };
+            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: 'cloud-rain', color: 'text-sky-500', label: 'Regen' };
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: 'snowflake', color: 'text-cyan-400', label: 'Sneeuwval' };
+            if ([95, 96, 99].includes(code)) return { icon: 'cloud-lightning', color: 'text-amber-500', label: 'Onweer' };
+            return { icon: 'cloud', color: 'text-slate-400', label: 'Wisselvallig' };
         }
 
         function formatShortDay(isoDateStr) {
@@ -2027,7 +2306,7 @@
         }
 
         // =========================================================================
-        // 11. THEATERMODUS & FULLSCREEN SLIDESHOW CARROUSEL
+        // 11. THEATERMODUS, AIRPLAY, TV-MODUS & FULLSCREEN SLIDESHOW
         // =========================================================================
         function buildPlaylist(sourceList, orderMode, startCamId) {
             let list = [...sourceList];
@@ -2083,6 +2362,8 @@
         function openTheaterWithCurrentSlide(requestFs) {
             const modal = document.getElementById('theater-modal');
             modal.classList.remove('hidden');
+            closeAirPlayPopover();
+            applyTvModeUI();
             updateOrderButtonsUI();
             updatePlayPauseUI();
             renderJumpDropdown();
@@ -2106,6 +2387,8 @@
             document.getElementById('theater-resort').textContent = cam.resort;
             document.getElementById('theater-title').textContent = cam.title;
             document.getElementById('theater-counter').textContent = (slideshowIndex + 1) + ' / ' + slideshowPlaylist.length;
+            document.getElementById('tv-badge-resort').textContent = cam.resort;
+            document.getElementById('tv-badge-title').textContent = cam.title;
             document.getElementById('slideshow-jump-select').value = String(slideshowIndex);
 
             const extBtn = document.getElementById('theater-external');
@@ -2277,6 +2560,63 @@
             select.value = String(slideshowIndex);
         }
 
+        function handleAirPlayButton() {
+            const cam = webcams.find((c) => c.id === theaterCamId);
+            const videoEl = document.querySelector('#theater-stage video');
+
+            if (cam && cam.type === 'hls' && videoEl && typeof videoEl.webkitShowPlaybackTargetPicker === 'function') {
+                try {
+                    videoEl.webkitShowPlaybackTargetPicker();
+                    return;
+                } catch (e) {
+                    // Val terug op uitlegkaart
+                }
+            }
+
+            const popover = document.getElementById('airplay-popover');
+            const hintEl = document.getElementById('airplay-stream-hint');
+            if (hintEl) {
+                hintEl.textContent = (cam && cam.type === 'hls')
+                    ? 'Gebruik Synchrone weergave voor het hele scherm of open AirPlay via de videospeler.'
+                    : 'Deze camera is een foto/embed — gebruik Synchrone weergave voor AirPlay naar je TV.';
+            }
+            popover.classList.toggle('hidden');
+            lucide.createIcons({ nodes: [popover] });
+        }
+
+        function closeAirPlayPopover() {
+            document.getElementById('airplay-popover').classList.add('hidden');
+        }
+
+        function toggleTvMode() {
+            tvMode = !tvMode;
+            savePrefs();
+            applyTvModeUI();
+            if (tvMode) {
+                showToast('TV-modus actief — druk op T om balken te tonen.', 'info');
+            }
+        }
+
+        function applyTvModeUI() {
+            const modal = document.getElementById('theater-modal');
+            const btn = document.getElementById('theater-tv-btn');
+            const label = document.getElementById('theater-tv-label');
+
+            modal.classList.toggle('tv-mode', tvMode);
+            if (!tvMode) {
+                modal.classList.remove('cursor-idle');
+            }
+
+            if (btn) {
+                btn.className = tvMode
+                    ? 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs transition'
+                    : 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-xs font-semibold text-slate-200 transition';
+            }
+            if (label) {
+                label.textContent = tvMode ? 'TV-modus aan' : 'TV-modus';
+            }
+        }
+
         function toggleBrowserFullscreen() {
             const modal = document.getElementById('theater-modal');
             if (!document.fullscreenElement) {
@@ -2304,10 +2644,15 @@
         function wakeTheaterHud() {
             const modal = document.getElementById('theater-modal');
             modal.classList.remove('hud-hidden');
+            modal.classList.remove('cursor-idle');
             if (hudIdleTimer) clearTimeout(hudIdleTimer);
             hudIdleTimer = setTimeout(() => {
-                if (document.fullscreenElement && !modal.classList.contains('hidden')) {
+                if (modal.classList.contains('hidden')) return;
+                if (document.fullscreenElement) {
                     modal.classList.add('hud-hidden');
+                }
+                if (tvMode) {
+                    modal.classList.add('cursor-idle');
                 }
             }, 3500);
         }
@@ -2385,9 +2730,11 @@
             if (document.fullscreenElement && document.exitFullscreen) {
                 document.exitFullscreen().catch(() => {});
             }
+            closeAirPlayPopover();
             theaterCamId = null;
             const modal = document.getElementById('theater-modal');
             modal.classList.remove('hud-hidden');
+            modal.classList.remove('cursor-idle');
             modal.classList.add('hidden');
             document.getElementById('theater-stage').innerHTML = '';
         }
@@ -2507,8 +2854,16 @@
                 if (typeof prefs.weatherVisible === 'boolean') {
                     weatherVisible = prefs.weatherVisible;
                 }
+                if (typeof prefs.tvMode === 'boolean') {
+                    tvMode = prefs.tvMode;
+                }
+                if (prefs.themeMode === 'light' || prefs.themeMode === 'dark') {
+                    themeMode = prefs.themeMode;
+                }
+                applyThemeUI();
                 applyGridColumnsUI();
                 applyWeatherPanelUI();
+                applyTvModeUI();
                 savePrefs();
             }
 
@@ -2531,7 +2886,9 @@
                     refreshSeconds,
                     slideshowDuration,
                     slideshowOrder,
-                    weatherVisible
+                    weatherVisible,
+                    tvMode,
+                    themeMode
                 },
                 webcams
             };
@@ -2548,7 +2905,7 @@
         function encodeShareCode() {
             const bundle = {
                 v: 1,
-                p: { gridCols, refreshSeconds, slideshowDuration, slideshowOrder, weatherVisible },
+                p: { gridCols, refreshSeconds, slideshowDuration, slideshowOrder, weatherVisible, tvMode, themeMode },
                 w: webcams
             };
             const jsonStr = JSON.stringify(bundle);
