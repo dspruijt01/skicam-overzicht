@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SkiCam Overzicht — Live Skigebied Webcams</title>
+    <title>SkiCam Overzicht — Live Skigebied Webcams &amp; Sneeuwbericht</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Font: Inter -->
@@ -67,7 +67,7 @@
                             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SkiCam Overzicht</h1>
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30">Live</span>
                         </div>
-                        <p class="text-xs text-slate-400 hidden sm:block">Jouw persoonlijke dashboard met live webcams uit de Alpen &amp; Sauerland</p>
+                        <p class="text-xs text-slate-400 hidden sm:block">Jouw persoonlijke dashboard met live webcams &amp; sneeuwbericht per skigebied</p>
                     </div>
                 </div>
 
@@ -162,21 +162,51 @@
     </header>
 
     <!-- ===================================================================== -->
-    <!-- HOOFDINHOUD: STATUS & WEBCAM RASTER                                   -->
+    <!-- HOOFDINHOUD: STATUS, SNEEUWBERICHT (ALLEEN PER GEBIED) & RASTER       -->
     <!-- ===================================================================== -->
     <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <!-- Statusbalk -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-5 text-xs text-slate-400">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs text-slate-400">
             <div class="flex items-center gap-2">
                 <span id="status-count" class="font-semibold text-slate-200">0 webcams</span>
                 <span>•</span>
                 <span id="status-updated">Laatst bijgewerkt: zojuist</span>
             </div>
-            <div class="flex items-center gap-1.5 text-[11px] bg-sky-500/10 text-sky-300 px-3 py-1 rounded-full border border-sky-500/20">
-                <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Ondersteunt directe foto's (.jpg), HLS livestreams (.m3u8), embeds en eigen HTML-widgets.</span>
+            <div id="weather-status-controls" class="hidden items-center gap-2">
+                <button type="button" id="toggle-weather-btn" onclick="toggleWeatherPanel()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/25 text-[11px] font-semibold transition">
+                    <i data-lucide="snowflake" class="w-3.5 h-3.5 shrink-0"></i>
+                    <span id="toggle-weather-label">Verberg 5-daags sneeuwbericht</span>
+                </button>
             </div>
         </div>
+
+        <!-- 5-DAAGS WEER- & SNEEUWBERICHT PANEL (ALLEEN BIJ GEKOZEN SKIGEBIED) -->
+        <section id="weather-panel" class="hidden mb-6 bg-slate-900/90 border border-slate-800/90 rounded-2xl p-4 sm:p-5 shadow-lg shadow-slate-950/40">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-800/80">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 flex items-center justify-center shrink-0">
+                        <i data-lucide="cloud-snow" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 id="weather-heading" class="text-sm font-bold text-white">5-daags weer- &amp; sneeuwbericht</h2>
+                            <span id="weather-elevation-badge" class="hidden px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono text-[10px]"></span>
+                        </div>
+                        <p id="weather-subtitle" class="text-[11px] text-slate-400">Sneeuwhoogte, weer &amp; verse sneeuw (cm) in dal en op top</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-[11px]">
+                    <span id="weather-updated-label" class="text-slate-500 hidden sm:inline">Open-Meteo bergmodel</span>
+                    <button type="button" onclick="refreshWeatherData(true)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700/80 text-slate-200 font-semibold transition" title="Weer- en sneeuwbericht vernieuwen">
+                        <i data-lucide="refresh-cw" class="w-3 h-3 text-cyan-400"></i>
+                        <span>Ververs weer</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Inhoud container voor weer-kaart -->
+            <div id="weather-content"></div>
+        </section>
 
         <!-- Lege staat -->
         <div id="empty-state" class="hidden flex-col items-center justify-center py-20 px-4 text-center bg-slate-900/60 border border-dashed border-slate-800 rounded-3xl">
@@ -197,9 +227,9 @@
     <!-- Footer -->
     <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
         <div class="max-w-[1600px] mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span><strong class="text-slate-300">SkiCam Overzicht</strong> — Persoonlijk live webcamdashboard voor de skigebieden</span>
+            <span><strong class="text-slate-300">SkiCam Overzicht</strong> — Persoonlijk live webcamdashboard &amp; sneeuwverwachting</span>
             <div class="flex flex-wrap items-center justify-center gap-3">
-                <span>Wijzigingen worden automatisch lokaal in je browser opgeslagen.</span>
+                <span>Weerdata via Open-Meteo • Wijzigingen lokaal opgeslagen.</span>
                 <button type="button" onclick="exportConfig()" class="text-sky-400 hover:text-sky-300 font-semibold underline underline-offset-2 transition">Exporteer JSON</button>
                 <button type="button" onclick="openShareCodeModal()" class="text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2 transition">Deelcode / Andere browser</button>
             </div>
@@ -230,13 +260,14 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="field-resort" class="block text-xs font-semibold text-slate-300 mb-1.5">Skigebied *</label>
-                        <input type="text" id="field-resort" list="resort-datalist" required placeholder="Bijv. Zell am See"
+                        <input type="text" id="field-resort" list="resort-datalist" required oninput="updateResortWeatherPreview(this.value)" placeholder="Bijv. Kitzbühel"
                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
                         <datalist id="resort-datalist"></datalist>
+                        <p id="resort-weather-hint" class="mt-1 text-[10px] text-cyan-300/90 leading-snug">Bij een nieuw gebied wordt automatisch dal- &amp; topweer + sneeuwhoogte opgehaald.</p>
                     </div>
                     <div>
                         <label for="field-title" class="block text-xs font-semibold text-slate-300 mb-1.5">Webcam / Lift naam *</label>
-                        <input type="text" id="field-title" required placeholder="Bijv. Schmittenhöhe Top"
+                        <input type="text" id="field-title" required placeholder="Bijv. Hahnenkamm Bergstation"
                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
                     </div>
                 </div>
@@ -320,7 +351,7 @@
                     <button type="button" onclick="closeCamModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
                         Annuleren
                     </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/20 transition">
+                    <button type="submit" id="save-cam-btn" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/20 transition">
                         Opslaan
                     </button>
                 </div>
@@ -584,7 +615,41 @@
             }
         ];
 
-        // Exact dezelfde storage keys als jouw versie zodat al je webcams bewaard blijven
+        // Bekende skigebied-coördinaten met dal- & tophoogte voor gesplitst weer, sneeuwhoogte & sneeuwval
+        const KNOWN_RESORT_LOCATIONS = {
+            'zell am see': { lat: 47.325, lon: 12.798, valleyElev: 760, summitElev: 1965, elev: 1965, label: 'Zell am See' },
+            'winterberg': { lat: 51.196, lon: 8.532, valleyElev: 630, summitElev: 830, elev: 800, label: 'Winterberg' },
+            'alpendorf (snow space salzburg)': { lat: 47.324, lon: 13.175, valleyElev: 800, summitElev: 1790, elev: 1780, label: 'Alpendorf' },
+            'alpendorf': { lat: 47.324, lon: 13.175, valleyElev: 800, summitElev: 1790, elev: 1780, label: 'Alpendorf' },
+            'snow space salzburg': { lat: 47.324, lon: 13.175, valleyElev: 800, summitElev: 1790, elev: 1780, label: 'Snow Space Salzburg' },
+            'hinterglemm (saalbach hinterglemm)': { lat: 47.376, lon: 12.603, valleyElev: 1000, summitElev: 2096, elev: 1900, label: 'Hinterglemm' },
+            'hinterglemm': { lat: 47.376, lon: 12.603, valleyElev: 1000, summitElev: 2096, elev: 1900, label: 'Hinterglemm' },
+            'saalbach hinterglemm': { lat: 47.389, lon: 12.639, valleyElev: 1003, summitElev: 2096, elev: 1900, label: 'Saalbach Hinterglemm' },
+            'saalbach': { lat: 47.389, lon: 12.639, valleyElev: 1003, summitElev: 2096, elev: 1900, label: 'Saalbach' },
+            'serfaus-fiss-ladis': { lat: 47.041, lon: 10.602, valleyElev: 1200, summitElev: 2540, elev: 2100, label: 'Serfaus-Fiss-Ladis' },
+            'serfaus': { lat: 47.041, lon: 10.602, valleyElev: 1427, summitElev: 2540, elev: 2100, label: 'Serfaus' },
+            'fiss': { lat: 47.055, lon: 10.635, valleyElev: 1436, summitElev: 2540, elev: 2100, label: 'Fiss' },
+            'ladis': { lat: 47.071, lon: 10.649, valleyElev: 1189, summitElev: 2436, elev: 1950, label: 'Ladis' },
+            'st. anton am arlberg': { lat: 47.129, lon: 10.268, valleyElev: 1304, summitElev: 2650, elev: 2100, label: 'St. Anton' },
+            'st. anton': { lat: 47.129, lon: 10.268, valleyElev: 1304, summitElev: 2650, elev: 2100, label: 'St. Anton' },
+            'selva / val gardena': { lat: 46.556, lon: 11.758, valleyElev: 1563, summitElev: 2518, elev: 2050, label: 'Val Gardena' },
+            'selva': { lat: 46.556, lon: 11.758, valleyElev: 1563, summitElev: 2518, elev: 2050, label: 'Selva' },
+            'val gardena': { lat: 46.556, lon: 11.758, valleyElev: 1236, summitElev: 2518, elev: 2050, label: 'Val Gardena' },
+            'mühlbach am hochkönig': { lat: 47.378, lon: 13.128, valleyElev: 860, summitElev: 1921, elev: 1650, label: 'Hochkönig' },
+            'muhlbach am hochkoenig': { lat: 47.378, lon: 13.128, valleyElev: 860, summitElev: 1921, elev: 1650, label: 'Hochkönig' },
+            'mühlbach': { lat: 47.378, lon: 13.128, valleyElev: 860, summitElev: 1921, elev: 1650, label: 'Mühlbach' },
+            'hochköni': { lat: 47.378, lon: 13.128, valleyElev: 860, summitElev: 1921, elev: 1650, label: 'Hochkönig' },
+            'hochkonig': { lat: 47.378, lon: 13.128, valleyElev: 860, summitElev: 1921, elev: 1650, label: 'Hochkönig' },
+            'hochkoenig': { lat: 47.378, lon: 13.128, valleyElev: 860, summitElev: 1921, elev: 1650, label: 'Hochkönig' },
+            'mayrhofen': { lat: 47.166, lon: 11.863, valleyElev: 630, summitElev: 2500, elev: 2000, label: 'Mayrhofen' },
+            'ischgl': { lat: 47.013, lon: 10.291, valleyElev: 1376, summitElev: 2872, elev: 2200, label: 'Ischgl' },
+            'sölden': { lat: 46.965, lon: 11.008, valleyElev: 1350, summitElev: 3250, elev: 2300, label: 'Sölden' },
+            'soelden': { lat: 46.965, lon: 11.008, valleyElev: 1350, summitElev: 3250, elev: 2300, label: 'Sölden' },
+            'obertauern': { lat: 47.248, lon: 13.556, valleyElev: 1630, summitElev: 2313, elev: 1850, label: 'Obertauern' },
+            'kaprun': { lat: 47.272, lon: 12.758, valleyElev: 768, summitElev: 3029, elev: 2000, label: 'Kaprun' },
+            'kitzsteinhorn': { lat: 47.189, lon: 12.687, valleyElev: 910, summitElev: 3029, elev: 2600, label: 'Kitzsteinhorn' }
+        };
+
         const STORAGE_CAMS_KEY = 'skicam_overzicht_cams_2026_v1';
         const STORAGE_PREFS_KEY = 'skicam_overzicht_prefs_2026_v1';
 
@@ -599,6 +664,13 @@
         let countdown = 60;
         let timerId = null;
         let cacheTimestamp = Date.now();
+
+        // Weer- & sneeuwbericht state
+        let weatherVisible = true;
+        let weatherCache = new Map(); // key -> { data, fetchedAt }
+        let geocodeCache = new Map(); // resortLower -> { lat, lon, valleyElev, summitElev, elev, label } | null
+        let weatherLoading = false;
+        let weatherLastUpdated = null;
 
         // Theater & Slideshow state
         let theaterCamId = null;
@@ -620,8 +692,10 @@
         window.addEventListener('DOMContentLoaded', () => {
             loadState();
             applyGridColumnsUI();
+            applyWeatherPanelUI();
             renderResortFilters();
             renderGrid();
+            refreshWeatherData(false);
             startRefreshTimer();
             updateLastRefreshedText();
             lucide.createIcons();
@@ -711,6 +785,9 @@
                     if (prefs.slideshowOrder === 'resort' || prefs.slideshowOrder === 'shuffle') {
                         slideshowOrder = prefs.slideshowOrder;
                     }
+                    if (typeof prefs.weatherVisible === 'boolean') {
+                        weatherVisible = prefs.weatherVisible;
+                    }
                 }
             } catch (err) {
                 console.error('Fout bij laden uit localStorage:', err);
@@ -750,7 +827,8 @@
                     gridCols,
                     refreshSeconds,
                     slideshowDuration,
-                    slideshowOrder
+                    slideshowOrder,
+                    weatherVisible
                 }));
             } catch (err) {
                 // Negeer opslagfouten in privémodus
@@ -787,7 +865,7 @@
                 '</head><body>' + snippet + '</body></html>';
         }
 
-        function showToast(message, variant = 'info') {
+        function showToast(message, variant = 'info', action = null) {
             const container = document.getElementById('toast-container');
             const styles = {
                 success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
@@ -800,8 +878,25 @@
                 info: 'info'
             };
             const el = document.createElement('div');
-            el.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-300 ' + (styles[variant] || styles.info);
-            el.innerHTML = '<i data-lucide="' + (icons[variant] || 'info') + '" class="w-4 h-4 shrink-0"></i><span>' + esc(message) + '</span>';
+            el.className = 'pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-300 ' + (styles[variant] || styles.info);
+
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-2.5 min-w-0';
+            left.innerHTML = '<i data-lucide="' + (icons[variant] || 'info') + '" class="w-4 h-4 shrink-0"></i><span>' + esc(message) + '</span>';
+            el.appendChild(left);
+
+            if (action && action.label && typeof action.onClick === 'function') {
+                const actBtn = document.createElement('button');
+                actBtn.type = 'button';
+                actBtn.className = 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold whitespace-nowrap shrink-0 transition';
+                actBtn.textContent = action.label;
+                actBtn.addEventListener('click', () => {
+                    action.onClick();
+                    el.remove();
+                });
+                el.appendChild(actBtn);
+            }
+
             container.appendChild(el);
             lucide.createIcons({ nodes: [el] });
 
@@ -809,11 +904,499 @@
                 el.style.opacity = '0';
                 el.style.transform = 'translateY(6px)';
                 setTimeout(() => el.remove(), 300);
-            }, 3200);
+            }, action ? 5200 : 3200);
         }
 
         // =========================================================================
-        // 5. AUTO-REFRESH & VERVERSEN
+        // 5. WEER, SNEEUWHOOGTE & SNEEUWVAL IN DAL & TOP (ALLEEN PER GEBIED)
+        // =========================================================================
+        function toggleWeatherPanel() {
+            weatherVisible = !weatherVisible;
+            savePrefs();
+            applyWeatherPanelUI();
+            if (activeResort !== 'ALL' && weatherVisible) {
+                refreshWeatherData(false);
+            }
+        }
+
+        function applyWeatherPanelUI() {
+            const controls = document.getElementById('weather-status-controls');
+            const panel = document.getElementById('weather-panel');
+            const label = document.getElementById('toggle-weather-label');
+
+            if (activeResort === 'ALL') {
+                controls.classList.add('hidden');
+                controls.classList.remove('flex');
+                panel.classList.add('hidden');
+                return;
+            }
+
+            controls.classList.remove('hidden');
+            controls.classList.add('flex');
+            panel.classList.toggle('hidden', !weatherVisible);
+            label.textContent = weatherVisible ? 'Verberg 5-daags sneeuwbericht' : 'Toon 5-daags sneeuwbericht';
+        }
+
+        function getWeatherIconAndText(code) {
+            if (code === 0) return { icon: 'sun', color: 'text-amber-300', label: 'Zonnig' };
+            if ([1, 2].includes(code)) return { icon: 'cloud-sun', color: 'text-amber-200', label: 'Licht bewolkt' };
+            if (code === 3) return { icon: 'cloud', color: 'text-slate-300', label: 'Bewolkt' };
+            if ([45, 48].includes(code)) return { icon: 'cloud-fog', color: 'text-slate-400', label: 'Mist / Laaghangend' };
+            if ([51, 53, 55, 56, 57].includes(code)) return { icon: 'cloud-drizzle', color: 'text-sky-300', label: 'Motregen' };
+            if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: 'cloud-rain', color: 'text-sky-400', label: 'Regen' };
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: 'snowflake', color: 'text-cyan-300', label: 'Sneeuwval' };
+            if ([95, 96, 99].includes(code)) return { icon: 'cloud-lightning', color: 'text-amber-400', label: 'Onweer' };
+            return { icon: 'cloud', color: 'text-slate-300', label: 'Wisselvallig' };
+        }
+
+        function formatShortDay(isoDateStr) {
+            const parts = isoDateStr.split('-').map(Number);
+            if (parts.length !== 3) return isoDateStr;
+            const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+            return dt.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric' });
+        }
+
+        function normalizeLookupKey(name) {
+            return String(name || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function buildGeocodeCandidates(resortName) {
+            const raw = String(resortName || '').trim();
+            const candidates = new Set();
+
+            const withoutParens = raw.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+            const insideParens = Array.from(raw.matchAll(/\(([^)]+)\)/g)).map((m) => m[1].trim());
+            const slashParts = raw.split('/').map((p) => p.replace(/\([^)]*\)/g, '').trim()).filter(Boolean);
+            const hyphenParts = withoutParens.split(/\s*[-–—]\s*/).map((p) => p.trim()).filter(Boolean);
+            const cleaned = withoutParens
+                .split('/')[0]
+                .replace(/\b(am|im|an|auf|der|die|das|bei|im|und|et|in)\b/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            const firstWord = cleaned.split(/\s+/)[0] || '';
+
+            [
+                raw,
+                withoutParens,
+                cleaned,
+                ...insideParens,
+                ...slashParts,
+                ...hyphenParts,
+                firstWord
+            ].forEach((c) => {
+                const t = String(c || '').trim();
+                if (t.length >= 2) candidates.add(t);
+            });
+
+            return Array.from(candidates);
+        }
+
+        async function queryOpenMeteoGeocode(term) {
+            const url = 'https://geocoding-api.open-meteo.com/v1/search?name=' +
+                encodeURIComponent(term) + '&count=8&language=nl&format=json';
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Geocoding mislukt');
+            const json = await res.json();
+            return Array.isArray(json.results) ? json.results : [];
+        }
+
+        function deriveValleyAndSummit(baseElev) {
+            const rawElev = Number.isFinite(baseElev) && baseElev > 0 ? Math.round(baseElev) : 1400;
+            if (rawElev < 950) {
+                return {
+                    valleyElev: Math.max(550, rawElev - 150),
+                    summitElev: rawElev + 120,
+                    elev: rawElev
+                };
+            }
+            const valleyElev = Math.max(700, Math.min(rawElev - 250, Math.round(rawElev * 0.65)));
+            const summitElev = Math.max(valleyElev + 450, Math.round(rawElev * 1.18));
+            return {
+                valleyElev,
+                summitElev,
+                elev: rawElev
+            };
+        }
+
+        async function resolveResortLocation(resortName, forceRefresh = false) {
+            const rawKey = String(resortName || '').trim().toLowerCase();
+            const normKey = normalizeLookupKey(resortName);
+            if (!rawKey) return null;
+
+            if (KNOWN_RESORT_LOCATIONS[rawKey]) {
+                return KNOWN_RESORT_LOCATIONS[rawKey];
+            }
+            if (KNOWN_RESORT_LOCATIONS[normKey]) {
+                return KNOWN_RESORT_LOCATIONS[normKey];
+            }
+
+            for (const [knownKey, loc] of Object.entries(KNOWN_RESORT_LOCATIONS)) {
+                const normKnown = normalizeLookupKey(knownKey);
+                if (normKey.includes(normKnown) || normKnown.includes(normKey)) {
+                    return loc;
+                }
+            }
+
+            if (!forceRefresh && geocodeCache.has(normKey)) {
+                return geocodeCache.get(normKey);
+            }
+
+            const candidates = buildGeocodeCandidates(resortName);
+            const alpineCountries = ['AT', 'CH', 'IT', 'FR', 'DE', 'AD', 'SI', 'NO', 'SE', 'FI', 'CZ', 'SK', 'PL'];
+
+            for (const term of candidates) {
+                try {
+                    const results = await queryOpenMeteoGeocode(term);
+                    if (results.length === 0) continue;
+
+                    const best =
+                        results.find((r) => alpineCountries.includes(r.country_code) && (r.elevation || 0) >= 700)
+                        || results.find((r) => alpineCountries.includes(r.country_code))
+                        || results[0];
+
+                    const heights = deriveValleyAndSummit(best.elevation);
+                    const resolved = {
+                        lat: best.latitude,
+                        lon: best.longitude,
+                        ...heights,
+                        label: best.name || resortName
+                    };
+                    geocodeCache.set(normKey, resolved);
+                    return resolved;
+                } catch (e) {
+                    // Probeer volgende kandidaat
+                }
+            }
+
+            if (forceRefresh) {
+                geocodeCache.delete(normKey);
+                return null;
+            }
+
+            geocodeCache.set(normKey, null);
+            return null;
+        }
+
+        async function autoProvisionNewResortWeather(resortName) {
+            const normKey = normalizeLookupKey(resortName);
+            if (!normKey) return null;
+            geocodeCache.delete(normKey);
+            const loc = await resolveResortLocation(resortName, true);
+            if (!loc) return null;
+            try {
+                return await fetchForecastForLocation(loc);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateResortWeatherPreview(val) {
+            const hintEl = document.getElementById('resort-weather-hint');
+            if (!hintEl) return;
+            const trimmed = String(val || '').trim();
+            if (!trimmed) {
+                hintEl.className = 'mt-1 text-[10px] text-cyan-300/90 leading-snug';
+                hintEl.textContent = 'Bij een nieuw gebied wordt automatisch dal- & topweer + sneeuwhoogte opgehaald.';
+                return;
+            }
+            const exists = webcams.some((c) => normalizeLookupKey(c.resort) === normalizeLookupKey(trimmed));
+            if (exists) {
+                hintEl.className = 'mt-1 text-[10px] text-slate-400 leading-snug';
+                hintEl.textContent = 'Bestaand gebied — dal- & topweer en sneeuwhoogte blijven gekoppeld.';
+            } else {
+                hintEl.className = 'mt-1 text-[10px] text-emerald-300 leading-snug font-medium';
+                hintEl.textContent = 'Nieuw gebied gedetecteerd: dal- & topweer + sneeuwhoogte worden automatisch opgehaald.';
+            }
+        }
+
+        function parseSnowDepthCm(json) {
+            const rawSnowDepthM = json?.current?.snow_depth;
+            if (typeof rawSnowDepthM === 'number' && Number.isFinite(rawSnowDepthM) && rawSnowDepthM >= 0) {
+                return Math.round(rawSnowDepthM * 100);
+            }
+            return null;
+        }
+
+        function parseDailySeries(json) {
+            const daily = json?.daily || {};
+            const dates = Array.isArray(daily.time) ? daily.time.slice(0, 5) : [];
+            return dates.map((d, i) => ({
+                date: d,
+                shortLabel: formatShortDay(d),
+                code: Number(daily.weather_code?.[i] ?? 0),
+                tempMax: daily.temperature_2m_max?.[i] != null ? Math.round(daily.temperature_2m_max[i]) : null,
+                tempMin: daily.temperature_2m_min?.[i] != null ? Math.round(daily.temperature_2m_min[i]) : null,
+                snowCm: daily.snowfall_sum?.[i] != null ? Math.max(0, Number(daily.snowfall_sum[i])) : 0,
+                precipMm: daily.precipitation_sum?.[i] != null ? Math.max(0, Number(daily.precipitation_sum[i])) : 0,
+                windKmh: daily.wind_speed_10m_max?.[i] != null ? Math.round(daily.wind_speed_10m_max[i]) : null
+            }));
+        }
+
+        async function fetchElevationForecast(loc, targetElev) {
+            const params = new URLSearchParams({
+                latitude: String(loc.lat),
+                longitude: String(loc.lon),
+                elevation: String(targetElev),
+                current: 'snow_depth',
+                daily: [
+                    'weather_code',
+                    'temperature_2m_max',
+                    'temperature_2m_min',
+                    'snowfall_sum',
+                    'precipitation_sum',
+                    'wind_speed_10m_max'
+                ].join(','),
+                timezone: 'auto',
+                forecast_days: '5'
+            });
+            const res = await fetch('https://api.open-meteo.com/v1/forecast?' + params.toString());
+            if (!res.ok) throw new Error('Open-Meteo fout');
+            const json = await res.json();
+            return {
+                snowDepthCm: parseSnowDepthCm(json),
+                days: parseDailySeries(json)
+            };
+        }
+
+        function sumSnowCm(days) {
+            const total = (days || []).reduce((acc, item) => acc + (Number.isFinite(item.snowCm) ? item.snowCm : 0), 0);
+            return Math.round(total * 10) / 10;
+        }
+
+        async function fetchForecastForLocation(loc) {
+            const valleyElev = loc.valleyElev ?? Math.max(700, loc.elev - 400);
+            const summitElev = loc.summitElev ?? Math.max(valleyElev + 300, loc.elev + 300);
+            const cacheKey = loc.lat.toFixed(3) + ',' + loc.lon.toFixed(3) + ',' + valleyElev + ',' + summitElev;
+            const cached = weatherCache.get(cacheKey);
+            const now = Date.now();
+
+            if (cached && (now - cached.fetchedAt) < 20 * 60 * 1000) {
+                return cached.data;
+            }
+
+            const [valleyData, summitData] = await Promise.all([
+                fetchElevationForecast(loc, valleyElev),
+                fetchElevationForecast(loc, summitElev)
+            ]);
+
+            const baseDays = summitData.days.length >= valleyData.days.length ? summitData.days : valleyData.days;
+            const days = baseDays.map((refDay, i) => {
+                const vDay = valleyData.days[i] || refDay;
+                const sDay = summitData.days[i] || refDay;
+                return {
+                    date: refDay.date,
+                    shortLabel: refDay.shortLabel,
+                    valley: vDay,
+                    summit: sDay
+                };
+            });
+
+            const result = {
+                loc: { ...loc, valleyElev, summitElev },
+                days,
+                snowDepthValleyCm: valleyData.snowDepthCm,
+                snowDepthSummitCm: summitData.snowDepthCm,
+                totalSnowValleyCm: sumSnowCm(valleyData.days),
+                totalSnowSummitCm: sumSnowCm(summitData.days)
+            };
+
+            weatherCache.set(cacheKey, { data: result, fetchedAt: now });
+            return result;
+        }
+
+        async function refreshWeatherData(notify) {
+            applyWeatherPanelUI();
+
+            // Op de overzichtspagina met alle skigebieden tonen we geen weerbericht
+            if (activeResort === 'ALL') {
+                if (notify) {
+                    showToast('Kies een skigebied om het weerbericht te verversen.', 'info');
+                }
+                return;
+            }
+
+            if (!weatherVisible && !notify) return;
+
+            const resortName = activeResort;
+            const headingEl = document.getElementById('weather-heading');
+            const badgeEl = document.getElementById('weather-elevation-badge');
+            const subtitleEl = document.getElementById('weather-subtitle');
+            const contentEl = document.getElementById('weather-content');
+
+            headingEl.textContent = '5-daags sneeuwbericht — ' + resortName;
+            subtitleEl.textContent = 'Sneeuwhoogte, weersverwachting & verse sneeuw (cm) apart voor dal en top';
+
+            if (notify) {
+                weatherCache.clear();
+                geocodeCache.delete(normalizeLookupKey(resortName));
+            }
+
+            weatherLoading = true;
+            contentEl.innerHTML =
+                '<div class="h-40 rounded-2xl bg-slate-800/60 border border-slate-800 animate-pulse p-4 flex flex-col justify-between">' +
+                    '<div class="h-4 w-52 bg-slate-700/80 rounded"></div>' +
+                    '<div class="grid grid-cols-5 gap-2">' +
+                        '<div class="h-24 bg-slate-700/60 rounded-xl"></div>'.repeat(5) +
+                    '</div>' +
+                '</div>';
+
+            const loc = await resolveResortLocation(resortName, Boolean(notify));
+            let entry;
+
+            if (!loc) {
+                entry = { resortName, error: 'Locatie kon automatisch niet worden bepaald.' };
+            } else {
+                try {
+                    const forecast = await fetchForecastForLocation(loc);
+                    entry = { resortName, forecast };
+                } catch (e) {
+                    entry = { resortName, loc, error: 'Weerdata tijdelijk niet beschikbaar' };
+                }
+            }
+
+            weatherLoading = false;
+            weatherLastUpdated = new Date();
+            document.getElementById('weather-updated-label').textContent =
+                'Open-Meteo • ' + weatherLastUpdated.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+
+            if (entry.loc) {
+                const vElev = entry.loc.valleyElev ?? entry.loc.elev;
+                const sElev = entry.loc.summitElev ?? entry.loc.elev;
+                badgeEl.textContent = 'Dal ~' + vElev + ' m • Top ~' + sElev + ' m';
+                badgeEl.classList.remove('hidden');
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+
+            renderSingleResortWeather(entry);
+            if (notify) {
+                showToast('Sneeuw- en weerbericht voor ' + resortName + ' ververst!', 'success');
+            }
+        }
+
+        function renderSnowBadgeClass(cm) {
+            if (cm >= 15) return 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40';
+            if (cm > 0) return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+            return 'bg-slate-800 text-slate-400 border-slate-700/80';
+        }
+
+        function renderSingleResortWeather(entry) {
+            const contentEl = document.getElementById('weather-content');
+
+            if (entry.error || !entry.forecast) {
+                contentEl.innerHTML =
+                    '<div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">' +
+                        '<div>' +
+                            '<h3 class="text-xs font-bold text-white">' + esc(entry.resortName) + '</h3>' +
+                            '<p class="text-[11px] text-slate-400 mt-0.5">' + esc(entry.error || 'Geen data') + '</p>' +
+                        '</div>' +
+                        '<button type="button" onclick="refreshWeatherData(true)" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition">Opnieuw zoeken</button>' +
+                    '</div>';
+                return;
+            }
+
+            const { loc, days, snowDepthValleyCm, snowDepthSummitCm, totalSnowValleyCm, totalSnowSummitCm } = entry.forecast;
+            const valleyElev = loc.valleyElev ?? loc.elev;
+            const summitElev = loc.summitElev ?? loc.elev;
+
+            contentEl.innerHTML =
+                '<div class="rounded-2xl bg-slate-950/60 border border-slate-800/90 p-3.5 sm:p-4 flex flex-col gap-3.5">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                        '<div class="flex items-center gap-2">' +
+                            '<h3 class="text-xs sm:text-sm font-bold text-white">' + esc(entry.resortName) + '</h3>' +
+                            '<span class="text-[10px] font-mono text-slate-500">Dal ~' + valleyElev + 'm / Top ~' + summitElev + 'm</span>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap items-center gap-2">' +
+                            '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-slate-700 bg-slate-900 text-slate-200 text-[11px] font-bold" title="Actuele sneeuwhoogte in het dal (~' + valleyElev + ' m)">' +
+                                '<i data-lucide="arrow-down-to-line" class="w-3 h-3 text-sky-300"></i>' +
+                                '<span>Sneeuw dal: ' + (snowDepthValleyCm != null ? snowDepthValleyCm + ' cm' : '— cm') + '</span>' +
+                            '</span>' +
+                            '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-cyan-500/30 bg-cyan-950/40 text-cyan-100 text-[11px] font-bold" title="Actuele sneeuwhoogte op de top (~' + summitElev + ' m)">' +
+                                '<i data-lucide="mountain" class="w-3 h-3 text-cyan-300"></i>' +
+                                '<span>Sneeuw top: ' + (snowDepthSummitCm != null ? snowDepthSummitCm + ' cm' : '— cm') + '</span>' +
+                            '</span>' +
+                            '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-bold ' + renderSnowBadgeClass(totalSnowValleyCm) + '" title="Verwachte verse sneeuw in het dal komende 5 dagen">' +
+                                '<i data-lucide="snowflake" class="w-3 h-3"></i>' +
+                                '<span>5d dal: +' + totalSnowValleyCm + ' cm</span>' +
+                            '</span>' +
+                            '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-[11px] font-bold ' + renderSnowBadgeClass(totalSnowSummitCm) + '" title="Verwachte verse sneeuw op de top komende 5 dagen">' +
+                                '<i data-lucide="snowflake" class="w-3 h-3"></i>' +
+                                '<span>5d top: +' + totalSnowSummitCm + ' cm</span>' +
+                            '</span>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">' +
+                        days.map((day, idx) => {
+                            const v = day.valley;
+                            const s = day.summit;
+                            const vCond = getWeatherIconAndText(v.code);
+                            const sCond = getWeatherIconAndText(s.code);
+                            const vSnow = Math.round(v.snowCm * 10) / 10;
+                            const sSnow = Math.round(s.snowCm * 10) / 10;
+                            const dayTitle = idx === 0 ? 'Vandaag' : day.shortLabel;
+                            const hasAnySnow = vSnow > 0 || sSnow > 0;
+
+                            return (
+                                '<div class="rounded-xl bg-slate-900/90 border ' +
+                                    (hasAnySnow ? 'border-cyan-500/30' : 'border-slate-800/90') +
+                                    ' p-3 flex flex-col gap-2">' +
+                                    '<div class="flex items-center justify-between border-b border-slate-800/80 pb-1.5">' +
+                                        '<span class="text-xs font-bold ' + (idx === 0 ? 'text-sky-300' : 'text-slate-200') + '">' +
+                                            esc(dayTitle) +
+                                        '</span>' +
+                                        '<span class="text-[10px] font-mono text-slate-500">' + esc(day.date.slice(5)) + '</span>' +
+                                    '</div>' +
+
+                                    '<!-- Top -->' +
+                                    '<div class="rounded-lg bg-cyan-950/25 border border-cyan-500/20 p-2 flex flex-col gap-1" title="' + esc('Top (~' + summitElev + ' m): ' + sCond.label + (s.windKmh != null ? ', wind tot ' + s.windKmh + ' km/u' : '')) + '">' +
+                                        '<div class="flex items-center justify-between text-[10px]">' +
+                                            '<span class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-cyan-300">' +
+                                                '<i data-lucide="mountain" class="w-3 h-3"></i>Top' +
+                                            '</span>' +
+                                            '<span class="inline-flex items-center gap-1 text-slate-300 font-medium">' +
+                                                '<i data-lucide="' + sCond.icon + '" class="w-3.5 h-3.5 ' + sCond.color + '"></i>' +
+                                                '<span>' + esc(sCond.label) + '</span>' +
+                                            '</span>' +
+                                        '</div>' +
+                                        '<div class="flex items-center justify-between text-[11px] font-mono pt-0.5">' +
+                                            '<span class="text-slate-200 font-bold">' + (s.tempMax != null ? s.tempMax + '°' : '—') + '<span class="text-slate-500 font-normal"> / ' + (s.tempMin != null ? s.tempMin + '°' : '—') + '</span></span>' +
+                                            '<span class="font-bold ' + (sSnow > 0 ? 'text-cyan-300' : 'text-slate-500') + '">' + (sSnow > 0 ? '+' + sSnow + ' cm' : '0 cm') + '</span>' +
+                                        '</div>' +
+                                    '</div>' +
+
+                                    '<!-- Dal -->' +
+                                    '<div class="rounded-lg bg-slate-950/70 border border-slate-800/80 p-2 flex flex-col gap-1" title="' + esc('Dal (~' + valleyElev + ' m): ' + vCond.label + (v.windKmh != null ? ', wind tot ' + v.windKmh + ' km/u' : '')) + '">' +
+                                        '<div class="flex items-center justify-between text-[10px]">' +
+                                            '<span class="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-sky-300">' +
+                                                '<i data-lucide="arrow-down-to-line" class="w-3 h-3"></i>Dal' +
+                                            '</span>' +
+                                            '<span class="inline-flex items-center gap-1 text-slate-300 font-medium">' +
+                                                '<i data-lucide="' + vCond.icon + '" class="w-3.5 h-3.5 ' + vCond.color + '"></i>' +
+                                                '<span>' + esc(vCond.label) + '</span>' +
+                                            '</span>' +
+                                        '</div>' +
+                                        '<div class="flex items-center justify-between text-[11px] font-mono pt-0.5">' +
+                                            '<span class="text-slate-200 font-bold">' + (v.tempMax != null ? v.tempMax + '°' : '—') + '<span class="text-slate-500 font-normal"> / ' + (v.tempMin != null ? v.tempMin + '°' : '—') + '</span></span>' +
+                                            '<span class="font-bold ' + (vSnow > 0 ? 'text-cyan-300' : 'text-slate-500') + '">' + (vSnow > 0 ? '+' + vSnow + ' cm' : '0 cm') + '</span>' +
+                                        '</div>' +
+                                    '</div>' +
+                                '</div>'
+                            );
+                        }).join('') +
+                    '</div>' +
+                '</div>';
+
+            lucide.createIcons({ nodes: [contentEl] });
+        }
+
+        // =========================================================================
+        // 6. AUTO-REFRESH & VERVERSEN
         // =========================================================================
         function setRefreshInterval(seconds) {
             refreshSeconds = seconds;
@@ -854,7 +1437,6 @@
                 document.getElementById('countdown-badge').textContent = countdown + 's';
             }
 
-            // 1. Directe afbeeldingen verversen
             document.querySelectorAll('img[data-img-cam]').forEach((img) => {
                 const id = img.getAttribute('data-img-cam');
                 const cam = webcams.find((c) => c.id === id);
@@ -868,13 +1450,11 @@
                 img.src = withCacheBuster(cam.url, cacheTimestamp);
             });
 
-            // 2. HLS streams herstarten
             webcams.filter((c) => c.type === 'hls').forEach((cam) => {
                 const video = document.querySelector('video[data-hls-cam="' + CSS.escape(cam.id) + '"]');
                 if (video) mountHlsStream(video, cam, false);
             });
 
-            // 3. Embed iframes verversen (inclusief geforceerde herlading bij gelijke URL)
             document.querySelectorAll('iframe[data-embed-cam]').forEach((frame) => {
                 const id = frame.getAttribute('data-embed-cam');
                 const cam = webcams.find((c) => c.id === id);
@@ -888,7 +1468,6 @@
                 }
             });
 
-            // 4. Custom HTML widgets herladen (inclusief geforceerde herlading van scripts/spelers)
             document.querySelectorAll('iframe[data-html-cam]').forEach((frame) => {
                 const id = frame.getAttribute('data-html-cam');
                 const cam = webcams.find((c) => c.id === id);
@@ -898,7 +1477,6 @@
                 requestAnimationFrame(() => { frame.srcdoc = nextDoc; });
             });
 
-            // 5. Theatermodus indien geopend
             if (theaterCamId) refreshTheaterMedia();
 
             updateLastRefreshedText();
@@ -942,7 +1520,7 @@
         }
 
         // =========================================================================
-        // 6. HLS VIDEO STREAM ENGINE (.M3U8 MET POSTER & CORS FALLBACK)
+        // 7. HLS VIDEO STREAM ENGINE (.M3U8 MET POSTER & CORS FALLBACK)
         // =========================================================================
         function cleanupGridHls() {
             gridHlsMap.forEach((instance) => {
@@ -1040,7 +1618,7 @@
         }
 
         // =========================================================================
-        // 7. FILTEREN, ZOEKEN & KOLOMMEN
+        // 8. FILTEREN, ZOEKEN & KOLOMMEN
         // =========================================================================
         function getFilteredWebcams() {
             return webcams.filter((cam) => {
@@ -1109,6 +1687,7 @@
             activeResort = resort;
             renderResortFilters();
             renderGrid();
+            refreshWeatherData(false);
         }
 
         function handleSearch(val) {
@@ -1127,10 +1706,11 @@
             clearSearch();
             renderResortFilters();
             renderGrid();
+            refreshWeatherData(false);
         }
 
         // =========================================================================
-        // 8. WEBCAM KAARTEN RENDEREN
+        // 9. WEBCAM KAARTEN RENDEREN
         // =========================================================================
         function renderGrid() {
             const grid = document.getElementById('webcam-grid');
@@ -1225,7 +1805,6 @@
 
             return (
                 '<article class="group bg-slate-900/90 border border-slate-800/90 hover:border-sky-500/40 rounded-2xl overflow-hidden shadow-lg shadow-slate-950/40 flex flex-col transition">' +
-                    // Kaart Header
                     '<div class="px-4 py-3 flex items-start justify-between gap-2 border-b border-slate-800/80">' +
                         '<div class="min-w-0">' +
                             '<div class="flex items-center gap-2 mb-1">' +
@@ -1249,12 +1828,10 @@
                         '</div>' +
                     '</div>' +
 
-                    // 16:9 Media Container
                     '<div class="relative aspect-video w-full bg-slate-950 overflow-hidden">' +
                         mediaHTML +
                     '</div>' +
 
-                    // Kaart Footer
                     '<div class="px-4 py-2.5 bg-slate-900/60 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs">' +
                         (extLink
                             ? '<a href="' + esc(extLink) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-slate-400 hover:text-sky-300 font-medium transition truncate">' +
@@ -1281,7 +1858,7 @@
         }
 
         // =========================================================================
-        // 9. TOEVOEGEN / BEWERKEN MODAL
+        // 10. TOEVOEGEN / BEWERKEN MODAL
         // =========================================================================
         function openAddModal() {
             document.getElementById('cam-modal-title').textContent = 'Webcam toevoegen';
@@ -1290,6 +1867,7 @@
             if (activeResort !== 'ALL') {
                 document.getElementById('field-resort').value = activeResort;
             }
+            updateResortWeatherPreview(document.getElementById('field-resort').value);
             syncFormFields();
             document.getElementById('cam-modal').classList.remove('hidden');
             lucide.createIcons({ nodes: [document.getElementById('cam-modal')] });
@@ -1311,6 +1889,7 @@
             const radio = document.querySelector('input[name="cam-type"][value="' + cam.type + '"]');
             if (radio) radio.checked = true;
 
+            updateResortWeatherPreview(cam.resort);
             syncFormFields();
             document.getElementById('cam-modal').classList.remove('hidden');
             lucide.createIcons({ nodes: [document.getElementById('cam-modal')] });
@@ -1376,7 +1955,7 @@
             }
         }
 
-        function handleSaveWebcam(event) {
+        async function handleSaveWebcam(event) {
             event.preventDefault();
             const id = document.getElementById('field-id').value;
             const resort = document.getElementById('field-resort').value.trim();
@@ -1395,6 +1974,9 @@
                 type = 'hls';
             }
 
+            const existingResorts = new Set(webcams.map((c) => normalizeLookupKey(c.resort)));
+            const isNewResort = !existingResorts.has(normalizeLookupKey(resort));
+
             const payload = {
                 id: id || ('cam-' + Date.now()),
                 resort,
@@ -1409,32 +1991,53 @@
             if (id) {
                 const idx = webcams.findIndex((c) => c.id === id);
                 if (idx !== -1) webcams[idx] = payload;
-                showToast('Webcam bijgewerkt!', 'success');
             } else {
                 webcams.unshift(payload);
-                showToast(resort + ' — ' + title + ' toegevoegd!', 'success');
             }
 
             saveCams();
             closeCamModal();
             renderResortFilters();
             renderGrid();
+
+            if (isNewResort) {
+                showToast('Nieuw gebied "' + resort + '" toegevoegd — dal- & topweer + sneeuwhoogte worden opgehaald...', 'info');
+                const forecast = await autoProvisionNewResortWeather(resort);
+                if (activeResort === resort) {
+                    refreshWeatherData(false);
+                } else if (forecast) {
+                    const vElev = forecast.loc?.valleyElev ?? '—';
+                    const sElev = forecast.loc?.summitElev ?? '—';
+                    showToast(
+                        'Dal & top (' + vElev + 'm / ' + sElev + 'm) klaar voor ' + resort + '.',
+                        'success',
+                        { label: 'Bekijk weer', onClick: () => selectResort(resort) }
+                    );
+                } else {
+                    showToast(
+                        resort + ' toegevoegd — open het gebied om het sneeuwbericht te laden.',
+                        'info',
+                        { label: 'Open gebied', onClick: () => selectResort(resort) }
+                    );
+                }
+            } else {
+                showToast(id ? 'Webcam bijgewerkt!' : (resort + ' — ' + title + ' toegevoegd!'), 'success');
+                refreshWeatherData(false);
+            }
         }
 
         // =========================================================================
-        // 10. THEATERMODUS & FULLSCREEN SLIDESHOW CARROUSEL
+        // 11. THEATERMODUS & FULLSCREEN SLIDESHOW CARROUSEL
         // =========================================================================
         function buildPlaylist(sourceList, orderMode, startCamId) {
             let list = [...sourceList];
             if (orderMode === 'resort') {
-                // Groepeer netjes per skigebied in volgorde van voorkomen
                 const resortOrder = [];
                 list.forEach((c) => {
                     if (!resortOrder.includes(c.resort)) resortOrder.push(c.resort);
                 });
                 list.sort((a, b) => resortOrder.indexOf(a.resort) - resortOrder.indexOf(b.resort));
             } else if (orderMode === 'shuffle') {
-                // Fisher-Yates shuffle
                 for (let i = list.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
                     [list[i], list[j]] = [list[j], list[i]];
@@ -1443,12 +2046,9 @@
 
             if (startCamId) {
                 const idx = list.findIndex((c) => c.id === startCamId);
-                if (idx > 0) {
-                    // Zet gekozen startcamera vooraan bij shuffle, of behoud positie bij resort
-                    if (orderMode === 'shuffle') {
-                        const [picked] = list.splice(idx, 1);
-                        list.unshift(picked);
-                    }
+                if (idx > 0 && orderMode === 'shuffle') {
+                    const [picked] = list.splice(idx, 1);
+                    list.unshift(picked);
                 }
             }
             return list;
@@ -1491,9 +2091,7 @@
             wakeTheaterHud();
 
             if (requestFs && modal.requestFullscreen && !document.fullscreenElement) {
-                modal.requestFullscreen().catch(() => {
-                    // Browser kan fullscreen blokkeren zonder directe toestemming; modal vult scherm al 100%
-                });
+                modal.requestFullscreen().catch(() => {});
             }
         }
 
@@ -1539,7 +2137,6 @@
 
             if (slideshowIndex >= slideshowPlaylist.length) {
                 slideshowIndex = 0;
-                // Bij shuffle: schud opnieuw voor een eindeloze loop zonder directe herhaling
                 if (slideshowOrder === 'shuffle') {
                     slideshowPlaylist = buildPlaylist(slideshowPlaylist, 'shuffle', null);
                     if (slideshowPlaylist.length > 1 && slideshowPlaylist[0].id === prevCamId) {
@@ -1796,7 +2393,7 @@
         }
 
         // =========================================================================
-        // 11. VERWIJDEREN, RESETTEN, EXPORT, DEELCODE & IMPORT
+        // 12. VERWIJDEREN, RESETTEN, EXPORT, DEELCODE & IMPORT
         // =========================================================================
         let pendingConfirmAction = null;
 
@@ -1829,6 +2426,7 @@
                     saveCams();
                     renderResortFilters();
                     renderGrid();
+                    refreshWeatherData(false);
                     showToast('Webcam verwijderd.', 'info');
                 }
             );
@@ -1844,6 +2442,7 @@
                     activeResort = 'ALL';
                     renderResortFilters();
                     renderGrid();
+                    refreshWeatherData(false);
                     showToast('Standaard webcams hersteld!', 'success');
                 }
             );
@@ -1889,6 +2488,7 @@
             }
 
             webcams = valid;
+
             if (prefs) {
                 if ([1, 2, 3].includes(prefs.gridCols)) gridCols = prefs.gridCols;
                 if (typeof prefs.refreshSeconds === 'number') {
@@ -1904,7 +2504,11 @@
                 if (prefs.slideshowOrder === 'resort' || prefs.slideshowOrder === 'shuffle') {
                     slideshowOrder = prefs.slideshowOrder;
                 }
+                if (typeof prefs.weatherVisible === 'boolean') {
+                    weatherVisible = prefs.weatherVisible;
+                }
                 applyGridColumnsUI();
+                applyWeatherPanelUI();
                 savePrefs();
             }
 
@@ -1912,6 +2516,7 @@
             activeResort = 'ALL';
             renderResortFilters();
             renderGrid();
+            refreshWeatherData(false);
             showToast(valid.length + ' webcams geladen!', 'success');
             return true;
         }
@@ -1925,7 +2530,8 @@
                     gridCols,
                     refreshSeconds,
                     slideshowDuration,
-                    slideshowOrder
+                    slideshowOrder,
+                    weatherVisible
                 },
                 webcams
             };
@@ -1942,7 +2548,7 @@
         function encodeShareCode() {
             const bundle = {
                 v: 1,
-                p: { gridCols, refreshSeconds, slideshowDuration, slideshowOrder },
+                p: { gridCols, refreshSeconds, slideshowDuration, slideshowOrder, weatherVisible },
                 w: webcams
             };
             const jsonStr = JSON.stringify(bundle);
